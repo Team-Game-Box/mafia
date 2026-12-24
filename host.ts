@@ -42,6 +42,19 @@ export class MafiaHost {
 
   syncPlayers(): void {
     this.commit(syncPlayers(this.state, this.room.players, Date.now()));
+    this.returnHostToCreator();
+  }
+
+  /**
+   * В лобби хостом должен быть создатель комнаты (тот, кто вошёл первым).
+   * Если он отходил и роль досталась другому, как только он вернулся —
+   * отдаём ему роль сами, без просьб.
+   */
+  private returnHostToCreator(): void {
+    if (this.state.phase !== "lobby") return;
+    const creator = this.state.order[0];
+    if (!creator || creator === this.room.me) return;
+    if (this.room.players.find((p) => p.id === creator)?.online) this.room.transferHost(creator);
   }
 
   /** Connection came back: changes made offline did not reach the server. */

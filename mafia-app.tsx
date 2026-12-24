@@ -176,6 +176,11 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
                   <p className="break-words text-base font-medium leading-snug text-white">{seat.name}</p>
                   <Badges seat={seat} session={session} t={t} />
                 </div>
+                {isHost && seat.id !== room.me && (
+                  <button onClick={() => session.transferHost(seat.id)} className="shrink-0 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-neutral-300 transition hover:border-amber-400/40 hover:text-amber-200">
+                    {t.lobby.makeHost}
+                  </button>
+                )}
               </motion.li>
             ))}
           </AnimatePresence>

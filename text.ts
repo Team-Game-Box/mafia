@@ -32,6 +32,7 @@ const en = {
     mafia: "Mafia",
     auto: "auto",
     players: "Players",
+    makeHost: "Make host",
   },
   phase: { lobby: "Lobby", night: "Night", day: "Day", vote: "Vote", result: "Verdict", over: "Game over" } satisfies Record<Phase, string>,
   role: {
@@ -118,6 +119,7 @@ const ru: MafiaText = {
     mafia: "Мафия",
     auto: "авто",
     players: "Игроки",
+    makeHost: "Сделать хостом",
   },
   phase: { lobby: "Лобби", night: "Ночь", day: "День", vote: "Голосование", result: "Итог", over: "Конец игры" },
   role: {

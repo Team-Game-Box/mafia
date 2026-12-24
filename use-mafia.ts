@@ -27,6 +27,8 @@ export interface MafiaSession {
   create: (name: string) => Promise<void>;
   join: (code: string, name: string) => Promise<void>;
   send: (action: Action) => void;
+  /** Передать роль хоста (только если ты хост). */
+  transferHost: (playerId: string) => void;
   leave: () => void;
 }
 
@@ -145,8 +147,9 @@ export function useMafia(): MafiaSession {
   );
 
   const leave = useCallback(() => void room?.leave(), [room]);
+  const transferHost = useCallback((playerId: string) => room?.transferHost(playerId), [room]);
 
-  return { status, error, room, game, clockOffset, online, savedName, create, join, send, leave };
+  return { status, error, room, game, clockOffset, online, savedName, create, join, send, transferHost, leave };
 }
 
 function errorCode(problem: unknown): string {
