@@ -138,3 +138,12 @@ test("state survives a JSON Merge Patch round trip (null fields are dropped)", a
   const restored = { ...fresh(), ...patched } as { deadline: number | null };
   assert.equal(restored.deadline, null, "defaults bring it back");
 });
+
+test("host can end a game in progress; others cannot", () => {
+  const s = started(6);
+  assert.equal(apply(s, "p3", { type: "lobby" }, false, 1).phase, "night");
+  const back = apply(s, HOST, { type: "lobby" }, true, 1);
+  assert.equal(back.phase, "lobby");
+  assert.deepEqual(back.order, s.order);
+  assert.ok(Object.values(back.seats).every((seat) => seat.alive && !seat.role));
+});

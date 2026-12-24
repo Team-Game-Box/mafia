@@ -3,7 +3,7 @@
 // Mafia UI. Everything is rendered from the game state; actions go through send().
 
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Copy, Handshake, LogOut, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
+import { Check, Copy, Flag, Handshake, LogOut, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -67,6 +67,11 @@ export function MafiaApp() {
             <button onClick={() => setLang(lang === "en" ? "ru" : "en")} className="rounded-md px-2 py-1 font-mono text-xs uppercase text-neutral-400 hover:bg-white/5 hover:text-white">
               {lang === "en" ? "ru" : "en"}
             </button>
+            {session.room?.isHost && session.game && session.game.phase !== "lobby" && session.game.phase !== "over" && (
+              <button onClick={() => confirm(t.endGameConfirm) && session.send({ type: "lobby" })} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-neutral-400 hover:bg-white/5 hover:text-white">
+                <Flag className="size-4" /> <span className="hidden sm:inline">{t.endGame}</span>
+              </button>
+            )}
             {session.room && (
               <button onClick={session.leave} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-neutral-400 hover:bg-white/5 hover:text-white">
                 <LogOut className="size-4" /> <span className="hidden sm:inline">{t.leave}</span>

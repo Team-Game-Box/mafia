@@ -214,7 +214,8 @@ export function apply(s: GameState, playerId: string, action: Action, isHost: bo
       return startGame(s, now);
 
     case "lobby":
-      if (!isHost || s.phase !== "over") return s;
+      // Хост может вернуть всех в лобби и посреди партии: например, начали случайно.
+      if (!isHost || s.phase === "lobby") return s;
       return { ...newGame(), settings: s.settings, seats: resetSeats(s), order: s.order, chat: s.chat, seq: s.seq };
 
     case "chat": {
