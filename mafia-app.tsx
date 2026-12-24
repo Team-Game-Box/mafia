@@ -194,9 +194,9 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
       <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-6 backdrop-blur">
         <h2 className="mb-4 font-semibold text-white">{t.lobby.settings}</h2>
         <div className="space-y-4 text-sm">
-          <NumberField label={t.lobby.night} value={settings.nightSeconds} disabled={!isHost} onChange={(v) => set({ nightSeconds: v })} />
-          <NumberField label={t.lobby.day} value={settings.daySeconds} disabled={!isHost} onChange={(v) => set({ daySeconds: v })} />
-          <NumberField label={t.lobby.vote} value={settings.voteSeconds} disabled={!isHost} onChange={(v) => set({ voteSeconds: v })} />
+          <NumberField label={t.lobby.night} min={15} max={180} value={settings.nightSeconds} disabled={!isHost} onChange={(v) => set({ nightSeconds: v })} />
+          <NumberField label={t.lobby.day} min={30} max={600} value={settings.daySeconds} disabled={!isHost} onChange={(v) => set({ daySeconds: v })} />
+          <NumberField label={t.lobby.vote} min={15} max={120} value={settings.voteSeconds} disabled={!isHost} onChange={(v) => set({ voteSeconds: v })} />
           <Toggle icon={<RoleArt role="doctor" size={22} />} label={t.lobby.doctor} value={settings.doctor} disabled={!isHost} onChange={(v) => set({ doctor: v })} />
           <Toggle icon={<RoleArt role="detective" size={22} />} label={t.lobby.detective} value={settings.detective} disabled={!isHost} onChange={(v) => set({ detective: v })} />
           <div className="flex items-center justify-between">
@@ -213,12 +213,43 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
   );
 }
 
-function NumberField({ label, value, disabled, onChange }: { label: string; value: number; disabled: boolean; onChange: (v: number) => void }) {
+/**
+ * Число в настройках. Пока человек печатает, значение живёт только здесь
+ * (черновиком): иначе каждое нажатие уходило бы хосту, обрезалось по границам
+ * и «6» на пути к «60» сразу превращалось бы в минимум. Отправляем, когда ввод
+ * закончен: ушли из поля или нажали Enter. Тогда же применяем границы.
+ */
+function NumberField({ label, value, min, max, disabled, onChange }: { label: string; value: number; min: number; max: number; disabled: boolean; onChange: (v: number) => void }) {
+  const [draft, setDraft] = useState(String(value));
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (!editing) setDraft(String(value)); // значение поменял хост (или другой человек) — показываем его
+  }, [value, editing]);
+
+  const commit = () => {
+    setEditing(false);
+    const number = Number.parseInt(draft, 10);
+    const clamped = Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : value;
+    setDraft(String(clamped));
+    if (clamped !== value) onChange(clamped);
+  };
+
   return (
     <label className="flex items-center justify-between gap-3">
-      <span className="text-neutral-400">{label}</span>
-      <input type="number" value={value} disabled={disabled} min={10} max={600} onChange={(e) => onChange(Number(e.target.value))}
-        className="w-20 rounded-md border border-white/10 bg-black px-2 py-1 text-right text-base text-white disabled:opacity-60" />
+      <span className="text-neutral-400">
+        {label} <span className="text-xs text-neutral-600">{min}–{max}</span>
+      </span>
+      <input
+        type="text"
+        inputMode="numeric"
+        value={draft}
+        disabled={disabled}
+        onFocus={() => setEditing(true)}
+        onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 3))}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
+        className="w-20 rounded-md border border-white/10 bg-black px-2 py-1 text-right text-base text-white tabular-nums outline-none focus:border-indigo-400 disabled:opacity-60"
+      />
     </label>
   );
 }
