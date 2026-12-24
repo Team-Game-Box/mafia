@@ -168,15 +168,18 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
         </div>
         <h2 className="mt-8 text-xl font-semibold text-white">{t.lobby.title}</h2>
         <p className="mt-1 text-sm text-neutral-500">{fill(t.lobby.hint, { min: String(MIN_PLAYERS) })}</p>
-        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AnimatePresence>
             {players.map((seat, i) => (
               <motion.li key={seat.id} layout initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                className="flex min-h-20 items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
-                <Avatar seat={seat} index={i} large />
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-base font-medium leading-snug text-white">{seat.name}</p>
-                  <Badges seat={seat} session={session} t={t} />
+                className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
+                {/* Имя не помещается рядом с кнопкой — кнопка уходит на строку ниже. */}
+                <div className="flex min-w-0 flex-auto items-center gap-4">
+                  <Avatar seat={seat} index={i} large />
+                  <div className="min-w-0 flex-1 basis-auto">
+                    <p className="break-words text-base font-medium leading-snug text-white">{seat.name}</p>
+                    <Badges seat={seat} session={session} t={t} />
+                  </div>
                 </div>
                 {isHost && seat.id !== room.me && (
                   <button onClick={() => session.transferHost(seat.id)} className="shrink-0 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-neutral-300 transition hover:border-amber-400/40 hover:text-amber-200">
