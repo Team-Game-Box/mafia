@@ -4,7 +4,7 @@
 // room.state (everything needed is in the state, deadlines included).
 
 import { createMergePatch, type Json, type Room } from "@tgb/sdk";
-import { type Action, type GameState, apply, newGame, syncPlayers, tick } from "./engine";
+import { type Action, type GameState, apply, newGame, syncPlayers, tick } from "./engine.ts";
 
 /**
  * The game from the room state. In JSON Merge Patch `null` means "delete the
