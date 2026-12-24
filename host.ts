@@ -6,9 +6,16 @@
 import { createMergePatch, type Json, type Room } from "@tgb/sdk";
 import { type Action, type GameState, apply, newGame, syncPlayers, tick } from "./engine";
 
+/**
+ * The game from the room state. In JSON Merge Patch `null` means "delete the
+ * field", so fields that are null on the host (deadline, heal, winner…) are
+ * simply missing on the other players: fill them back with defaults.
+ */
 export function readGame(room: Room): GameState | null {
   const state = room.state as Partial<GameState> | null;
-  return state && typeof state === "object" && "phase" in state ? (state as GameState) : null;
+  if (!state || typeof state !== "object" || !("phase" in state)) return null;
+  const empty = newGame();
+  return { ...empty, ...state, night: { ...empty.night, ...state.night }, settings: { ...empty.settings, ...state.settings } };
 }
 
 export class MafiaHost {

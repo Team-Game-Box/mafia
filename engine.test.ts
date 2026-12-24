@@ -126,3 +126,15 @@ test("a player who leaves mid-game is out", () => {
   assert.equal(s.seats[leaving.id].alive, false);
   assert.equal(aliveWith(s, s.seats[leaving.id].role!).some((seat) => seat.id === leaving.id), false);
 });
+
+test("state survives a JSON Merge Patch round trip (null fields are dropped)", async () => {
+  const { applyMergePatch, createMergePatch } = await import("../../../../sdk/src/merge-patch.ts");
+  const { newGame: fresh } = await import("./engine.ts");
+  let s = started(5);
+  const before = JSON.parse(JSON.stringify(s));
+  const over = { ...s, phase: "over" as const, deadline: null, winner: "town" as const };
+  const patched = applyMergePatch(before, createMergePatch(before, JSON.parse(JSON.stringify(over)))!) as Record<string, unknown>;
+  assert.equal("deadline" in patched, false, "null removes the field on clients");
+  const restored = { ...fresh(), ...patched } as { deadline: number | null };
+  assert.equal(restored.deadline, null, "defaults bring it back");
+});
