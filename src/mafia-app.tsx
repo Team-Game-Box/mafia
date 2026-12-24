@@ -284,9 +284,11 @@ function CopyLink({ code, t }: { code: string; t: MafiaText }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm text-white transition hover:bg-white/5"
+      className="grid place-items-center rounded-full border border-white/15 px-4 py-2 text-sm text-white transition *:[grid-area:1/1] hover:bg-white/5"
     >
-      {copied ? <Check className="size-4 text-emerald-400" /> : <Copy className="size-4" />} {copied ? t.copied : t.copyLink}
+      {/* Обе надписи в одной ячейке, видна одна: кнопка не меняет размер при нажатии. */}
+      <span className={cn("flex items-center gap-2", copied && "invisible")}><Copy className="size-4" /> {t.copyLink}</span>
+      <span className={cn("flex items-center gap-2", !copied && "invisible")}><Check className="size-4 text-emerald-400" /> {t.copied}</span>
     </button>
   );
 }
