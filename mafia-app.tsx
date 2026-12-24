@@ -3,7 +3,7 @@
 // Mafia UI. Everything is rendered from the game state; actions go through send().
 
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Copy, LogOut, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
+import { Check, Copy, Handshake, LogOut, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BorderBeam } from "@/components/ui/border-beam";
@@ -24,16 +24,18 @@ import {
   voteCounts,
   writableChannel,
 } from "./engine";
+import { CardBackArt, DetectiveArt, MafiaWinArt, RoleArt, RoleWatermark, TownWinArt } from "./art";
 import { type MafiaLang, type MafiaText, eventText, fill, mafiaText } from "./text";
 import { type MafiaSession, useMafia } from "./use-mafia";
 
 const AVATAR_COLORS = ["bg-sky-400", "bg-fuchsia-400", "bg-emerald-400", "bg-amber-400", "bg-rose-400", "bg-indigo-400", "bg-lime-400", "bg-orange-400"];
-const ROLE_STYLE: Record<Role, { emoji: string; gradient: string }> = {
-  mafia: { emoji: "🔫", gradient: "from-rose-500 via-red-600 to-zinc-900" },
-  detective: { emoji: "🕵️", gradient: "from-sky-400 via-indigo-500 to-zinc-900" },
-  doctor: { emoji: "🩺", gradient: "from-emerald-400 via-teal-500 to-zinc-900" },
-  citizen: { emoji: "🏠", gradient: "from-amber-300 via-orange-400 to-zinc-900" },
+const ROLE_STYLE: Record<Role, { gradient: string; glow: string }> = {
+  mafia: { gradient: "from-rose-500/90 via-red-700/80 to-zinc-950", glow: "bg-rose-400/40" },
+  detective: { gradient: "from-sky-400/90 via-indigo-600/80 to-zinc-950", glow: "bg-sky-300/40" },
+  doctor: { gradient: "from-emerald-400/90 via-teal-600/80 to-zinc-950", glow: "bg-emerald-300/40" },
+  citizen: { gradient: "from-amber-300/90 via-orange-500/80 to-zinc-950", glow: "bg-amber-200/40" },
 };
+const ROLE_ORDER: Role[] = ["mafia", "detective", "doctor", "citizen"];
 
 function useLang(): [MafiaLang, (lang: MafiaLang) => void] {
   const [lang, setLang] = useState<MafiaLang>("en");
@@ -113,7 +115,7 @@ function StartScreen({ session, t }: { session: MafiaSession; t: MafiaText }) {
   return (
     <div className="mx-auto grid max-w-4xl items-center gap-10 py-10 md:grid-cols-2">
       <div>
-        <div className="mb-6 flex gap-3 text-4xl">🔫🕵️🩺🏠</div>
+        <CardFan />
         <h1 className="bg-gradient-to-b from-white to-neutral-400 bg-clip-text text-5xl font-semibold tracking-tight text-transparent">{t.title}</h1>
         <p className="mt-4 text-lg text-neutral-400">{t.tagline}</p>
       </div>
@@ -121,6 +123,7 @@ function StartScreen({ session, t }: { session: MafiaSession; t: MafiaText }) {
         onSubmit={(event) => event.preventDefault()}
         className="relative overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/80 p-6 backdrop-blur"
       >
+        <RoleWatermark role="mafia" size={240} opacity={0.05} className="-right-16 -top-12 rotate-12" />
         <label className="mb-1.5 block text-sm text-neutral-400" htmlFor="name">{t.name}</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="nickname"
           className="mb-4 w-full rounded-lg border border-white/10 bg-black px-3 py-2.5 text-base text-white outline-none focus:border-indigo-400" />
@@ -163,14 +166,16 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
         </div>
         <h2 className="mt-8 text-xl font-semibold text-white">{t.lobby.title}</h2>
         <p className="mt-1 text-sm text-neutral-500">{fill(t.lobby.hint, { min: String(MIN_PLAYERS) })}</p>
-        <ul className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <AnimatePresence>
             {players.map((seat, i) => (
-              <motion.li key={seat.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-                className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2.5">
-                <Avatar seat={seat} index={i} />
-                <span className="truncate text-sm text-neutral-200">{seat.name}</span>
-                <Badges seat={seat} session={session} t={t} />
+              <motion.li key={seat.id} layout initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+                className="flex min-h-20 items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
+                <Avatar seat={seat} index={i} large />
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-base font-medium leading-snug text-white">{seat.name}</p>
+                  <Badges seat={seat} session={session} t={t} />
+                </div>
               </motion.li>
             ))}
           </AnimatePresence>
@@ -192,10 +197,10 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
           <NumberField label={t.lobby.night} value={settings.nightSeconds} disabled={!isHost} onChange={(v) => set({ nightSeconds: v })} />
           <NumberField label={t.lobby.day} value={settings.daySeconds} disabled={!isHost} onChange={(v) => set({ daySeconds: v })} />
           <NumberField label={t.lobby.vote} value={settings.voteSeconds} disabled={!isHost} onChange={(v) => set({ voteSeconds: v })} />
-          <Toggle label={`🩺 ${t.lobby.doctor}`} value={settings.doctor} disabled={!isHost} onChange={(v) => set({ doctor: v })} />
-          <Toggle label={`🕵️ ${t.lobby.detective}`} value={settings.detective} disabled={!isHost} onChange={(v) => set({ detective: v })} />
+          <Toggle icon={<RoleArt role="doctor" size={22} />} label={t.lobby.doctor} value={settings.doctor} disabled={!isHost} onChange={(v) => set({ doctor: v })} />
+          <Toggle icon={<RoleArt role="detective" size={22} />} label={t.lobby.detective} value={settings.detective} disabled={!isHost} onChange={(v) => set({ detective: v })} />
           <div className="flex items-center justify-between">
-            <span className="text-neutral-400">🔫 {t.lobby.mafia}</span>
+            <span className="flex items-center gap-2.5 text-neutral-400"><RoleArt role="mafia" size={22} />{t.lobby.mafia}</span>
             <select disabled={!isHost} value={settings.mafiaCount} onChange={(e) => set({ mafiaCount: Number(e.target.value) })}
               className="rounded-md border border-white/10 bg-black px-2 py-1 text-white disabled:opacity-60">
               <option value={0}>{t.lobby.auto} ({mafiaCountFor(Math.max(players.length, MIN_PLAYERS), settings)})</option>
@@ -218,10 +223,10 @@ function NumberField({ label, value, disabled, onChange }: { label: string; valu
   );
 }
 
-function Toggle({ label, value, disabled, onChange }: { label: string; value: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
+function Toggle({ icon, label, value, disabled, onChange }: { icon?: React.ReactNode; label: string; value: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" disabled={disabled} onClick={() => onChange(!value)} className="flex w-full items-center justify-between disabled:cursor-default">
-      <span className="text-neutral-400">{label}</span>
+      <span className="flex items-center gap-2.5 text-neutral-400">{icon}{label}</span>
       <span className={cn("relative h-6 w-11 rounded-full transition", value ? "bg-indigo-500" : "bg-white/10", disabled && "opacity-60")}>
         <span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-all", value ? "left-5.5" : "left-0.5")} />
       </span>
@@ -297,24 +302,60 @@ function MyRole({ seat, game, t }: { seat: Seat | undefined; game: GameState; t:
   const partners = role === "mafia" ? alive(game).filter((s) => s.role === "mafia" && s.id !== seat.id) : [];
   return (
     <button onClick={() => setOpen(!open)} className="block w-full text-left [perspective:1200px]" aria-label={t.tapToReveal}>
-      <motion.div animate={{ rotateY: open ? 180 : 0 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className="relative h-36 [transform-style:preserve-3d]">
-        <div className="absolute inset-0 flex items-center gap-4 rounded-2xl border border-white/10 bg-[repeating-linear-gradient(45deg,#111_0_10px,#161616_10px_20px)] px-6 [backface-visibility:hidden]">
-          <span className="text-4xl">🂠</span>
+      <motion.div animate={{ rotateY: open ? 180 : 0 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className="relative h-40 [transform-style:preserve-3d]">
+        {/* рубашка */}
+        <div className="absolute inset-0 flex items-center gap-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 px-6 [backface-visibility:hidden]">
+          <CardBackArt size={104} className="shrink-0 -rotate-6 drop-shadow-[0_10px_30px_rgba(99,102,241,0.35)]" />
           <div>
             <p className="text-sm text-neutral-500">{t.yourRole}</p>
-            <p className="text-white">{t.tapToReveal}</p>
+            <p className="text-lg text-white">{t.tapToReveal}</p>
           </div>
         </div>
-        <div className={cn("absolute inset-0 flex items-center gap-5 rounded-2xl border border-white/15 bg-gradient-to-br px-6 [backface-visibility:hidden] [transform:rotateY(180deg)]", style.gradient)}>
-          <span className="text-5xl drop-shadow-lg">{style.emoji}</span>
+        {/* лицо карты */}
+        <div className={cn("absolute inset-0 flex items-center gap-6 overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br px-6 [backface-visibility:hidden] [transform:rotateY(180deg)]", style.gradient)}>
+          <RoleWatermark role={role} size={220} opacity={0.14} className="-right-8 -bottom-14 rotate-[-14deg]" />
+          <div className="relative grid size-28 shrink-0 place-items-center">
+            <span className={cn("absolute inset-2 rounded-full blur-2xl", style.glow)} />
+            <span className="absolute inset-0 rounded-full border border-white/20 bg-black/15" />
+            <RoleArt role={role} size={84} className="relative drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]" />
+          </div>
           <div className="min-w-0">
-            <p className="text-2xl font-semibold text-white">{t.role[role].name}{!seat.alive && <span className="ml-2 text-sm font-normal text-white/60">· {t.dead}</span>}</p>
-            <p className="mt-1 text-sm text-white/80">{t.role[role].text}</p>
-            {partners.length > 0 && <p className="mt-1 text-xs text-white/70">🤝 {partners.map((p) => p.name).join(", ")}</p>}
+            <p className="text-2xl font-semibold tracking-tight text-white">{t.role[role].name}{!seat.alive && <span className="ml-2 text-sm font-normal text-white/60">· {t.dead}</span>}</p>
+            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-white/85">{t.role[role].text}</p>
+            {partners.length > 0 && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-white/75"><Handshake className="size-3.5" /> {partners.map((p) => p.name).join(", ")}</p>
+            )}
           </div>
         </div>
       </motion.div>
     </button>
+  );
+}
+
+/** Веер из четырёх карт ролей на стартовом экране. */
+function CardFan() {
+  const tilt = [-14, -5, 5, 14];
+  const lift = [10, 0, 0, 10];
+  return (
+    <div className="relative mb-8 flex h-36 items-end">
+      {ROLE_ORDER.map((role, i) => (
+        <motion.div
+          key={role}
+          initial={{ opacity: 0, y: 30, rotate: 0 }}
+          animate={{ opacity: 1, y: lift[i], rotate: tilt[i] }}
+          whileHover={{ y: lift[i] - 12, rotate: tilt[i] * 0.6 }}
+          transition={{ type: "spring", stiffness: 160, damping: 18, delay: i * 0.08 }}
+          className={cn(
+            "relative -ml-6 grid h-32 w-24 origin-bottom place-items-center rounded-xl border border-white/15 bg-gradient-to-b shadow-2xl shadow-black/60 first:ml-0",
+            ROLE_STYLE[role].gradient,
+          )}
+          style={{ zIndex: i }}
+        >
+          <span className={cn("absolute inset-6 rounded-full blur-xl", ROLE_STYLE[role].glow)} />
+          <RoleArt role={role} size={60} className="relative" />
+        </motion.div>
+      ))}
+    </div>
   );
 }
 
@@ -344,7 +385,7 @@ function Players({ session, t }: { session: MafiaSession; t: MafiaText }) {
         <Users className="size-4" /> {t.lobby.players} · {alive(game).length}/{game.order.length}
         {hint && <span className="ml-auto text-right text-indigo-300">{hint}</span>}
       </div>
-      <ul className="grid grid-cols-2 gap-2 md:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {game.order.map((id, i) => {
           const seat = game.seats[id];
           if (!seat) return null;
@@ -354,14 +395,15 @@ function Players({ session, t }: { session: MafiaSession; t: MafiaText }) {
           const canVote = game.phase === "vote" && mySeat?.alive && seat.alive && id !== me;
           const chosen = game.phase === "night" && (game.night.kills[me] === id || (mySeat?.role === "doctor" && game.night.heal === id) || (mySeat?.role === "detective" && game.night.check === id));
           return (
-            <li key={id} className={cn("relative rounded-xl border px-3 py-3 transition", seat.alive ? "border-white/10 bg-white/[0.03]" : "border-white/5 bg-white/[0.01] opacity-50", (chosen || myVote === id) && "border-indigo-400/60 bg-indigo-500/10")}>
-              <div className="flex items-center gap-2.5">
+            <li key={id} className={cn("relative overflow-hidden rounded-2xl border px-4 py-3.5 transition", seat.alive ? "border-white/10 bg-white/[0.03]" : "border-white/5 bg-white/[0.01] opacity-50", (chosen || myVote === id) && "border-indigo-400/60 bg-indigo-500/10")}>
+              {showRole && seat.role && <RoleWatermark role={seat.role} size={96} opacity={0.07} className="-right-4 -bottom-6 rotate-[-12deg]" />}
+              <div className="relative flex items-center gap-3">
                 <Avatar seat={seat} index={i} />
-                <div className="min-w-0">
-                  <p className={cn("truncate text-sm", seat.alive ? "text-neutral-100" : "text-neutral-500 line-through")}>{seat.name}</p>
-                  <p className="truncate text-[11px] text-neutral-500">
-                    {showRole && seat.role ? `${ROLE_STYLE[seat.role].emoji} ${t.role[seat.role].name}` : ""}
-                    {checked && <span className={game.checks[id] ? "text-rose-400" : "text-emerald-400"}> {game.checks[id] ? `🔎 ${t.action.isMafia}` : `🔎 ${t.action.notMafia}`}</span>}
+                <div className="min-w-0 flex-1">
+                  <p className={cn("break-words text-base font-medium leading-snug", seat.alive ? "text-white" : "text-neutral-500 line-through")}>{seat.name}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-neutral-400">
+                    {showRole && seat.role ? <span className="inline-flex items-center gap-1"><RoleArt role={seat.role} size={14} />{t.role[seat.role].name}</span> : ""}
+                    {checked && <span className={cn("ml-1 inline-flex items-center gap-1", game.checks[id] ? "text-rose-400" : "text-emerald-400")}><DetectiveArt size={14} />{game.checks[id] ? t.action.isMafia : t.action.notMafia}</span>}
                   </p>
                 </div>
                 {game.phase === "vote" && counts[id] ? <span className="ml-auto rounded-full bg-rose-500/20 px-2 py-0.5 text-xs text-rose-300">{counts[id]}</span> : null}
@@ -369,7 +411,7 @@ function Players({ session, t }: { session: MafiaSession; t: MafiaText }) {
               {(canNight || canVote) && (
                 <button
                   onClick={() => session.send(canNight ? { type: "night", target: id } : { type: "vote", target: id })}
-                  className={cn("mt-2.5 w-full rounded-lg py-1.5 text-xs font-medium transition", canNight && mySeat?.role === "mafia" ? "bg-rose-500/80 text-white hover:bg-rose-500" : "bg-white/10 text-white hover:bg-white/20")}
+                  className={cn("mt-3 w-full rounded-lg py-2 text-sm font-medium transition", canNight && mySeat?.role === "mafia" ? "bg-rose-500/80 text-white hover:bg-rose-500" : "bg-white/10 text-white hover:bg-white/20")}
                 >
                   {canNight ? actionLabel : t.action.vote}
                 </button>
@@ -398,7 +440,7 @@ function GameOver({ session, t }: { session: MafiaSession; t: MafiaText }) {
   return (
     <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
       className={cn("relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br p-8 text-center", game.winner === "mafia" ? "from-rose-600/40 to-black" : "from-amber-400/30 to-black")}>
-      <p className="text-6xl">{game.winner === "mafia" ? "🔫" : "🏆"}</p>
+      {game.winner === "mafia" ? <MafiaWinArt className="mx-auto h-auto w-60" /> : <TownWinArt className="mx-auto h-auto w-60" />}
       <h2 className="mt-3 text-3xl font-semibold text-white">{game.winner === "mafia" ? t.over.mafia : t.over.town}</h2>
       {isHost && (
         <div className="mt-6 flex justify-center gap-3">
@@ -484,9 +526,9 @@ function Chat({ session, t }: { session: MafiaSession; t: MafiaText }) {
 
 // ---------- small pieces ----------
 
-function Avatar({ seat, index }: { seat: Seat; index: number }) {
+function Avatar({ seat, index, large = false }: { seat: Seat; index: number; large?: boolean }) {
   return (
-    <span className={cn("grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold text-black", AVATAR_COLORS[index % AVATAR_COLORS.length], !seat.alive && "grayscale")}>
+    <span className={cn("grid shrink-0 place-items-center rounded-full font-semibold text-black", large ? "size-12 text-lg" : "size-10 text-base", AVATAR_COLORS[index % AVATAR_COLORS.length], !seat.alive && "grayscale")}>
       {seat.name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -496,10 +538,10 @@ function Badges({ seat, session, t }: { seat: Seat; session: MafiaSession; t: Ma
   const room = session.room!;
   const player = room.players.find((p) => p.id === seat.id);
   return (
-    <span className="ml-auto flex shrink-0 gap-1">
-      {seat.id === room.host && <span className="rounded bg-amber-400/15 px-1.5 text-[10px] uppercase text-amber-300">{t.host}</span>}
-      {seat.id === room.me && <span className="rounded bg-indigo-400/15 px-1.5 text-[10px] uppercase text-indigo-300">{t.you}</span>}
-      {player && !player.online && <span className="text-[10px] uppercase text-neutral-500">{t.away}</span>}
+    <span className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
+      {seat.id === room.host && <span className="rounded-md bg-amber-400/15 px-2 py-0.5 text-xs text-amber-300">{t.host}</span>}
+      {seat.id === room.me && <span className="rounded-md bg-indigo-400/15 px-2 py-0.5 text-xs text-indigo-300">{t.you}</span>}
+      {player && !player.online && <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-neutral-400">{t.away}</span>}
     </span>
   );
 }
