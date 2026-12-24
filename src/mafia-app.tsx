@@ -1,16 +1,9 @@
-"use client";
-
 // Mafia UI. Everything is rendered from the game state; actions go through send().
 
+import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Copy, Flag, Handshake, LogOut, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BorderBeam } from "@/components/ui/border-beam";
-import { DotPattern } from "@/components/ui/dot-pattern";
-import { ShimmerButton } from "@/components/ui/shimmer-button";
-import { Logo } from "@/components/landing/navbar";
-import { cn } from "@/lib/utils";
 import {
   type Channel,
   type GameState,
@@ -26,6 +19,10 @@ import {
 } from "./engine";
 import { CardBackArt, DetectiveArt, MafiaWinArt, RoleArt, RoleWatermark, TownWinArt } from "./art";
 import { type MafiaLang, type MafiaText, eventText, fill, mafiaText } from "./text";
+import { BorderBeam } from "./ui/border-beam";
+import { DotPattern } from "./ui/dot-pattern";
+import { Logo } from "./ui/logo";
+import { ShimmerButton } from "./ui/shimmer-button";
 import { type MafiaSession, useMafia } from "./use-mafia";
 
 const AVATAR_COLORS = ["bg-sky-400", "bg-fuchsia-400", "bg-emerald-400", "bg-amber-400", "bg-rose-400", "bg-indigo-400", "bg-lime-400", "bg-orange-400"];
@@ -57,10 +54,10 @@ export function MafiaApp() {
       <Backdrop night={night} />
       <header className="relative z-10 border-b border-white/10 bg-black/40 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
-          <Link href="/" className="flex items-center gap-2 text-sm text-neutral-400 hover:text-white">
+          <a href="/" className="flex items-center gap-2 text-sm text-neutral-400 hover:text-white">
             <Logo size={22} />
             <span className="hidden sm:inline">TGB</span>
-          </Link>
+          </a>
           <span className="text-neutral-700">/</span>
           <span className="font-semibold text-white">{t.title}</span>
           <div className="ml-auto flex items-center gap-2">

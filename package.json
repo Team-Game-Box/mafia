@@ -1,0 +1,32 @@
+{
+  "name": "mafia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mafia: a party game for 4–16 players on TGB (Team Game Box).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "node --test src/*.test.ts"
+  },
+  "packageManager": "pnpm@12.30.1",
+  "dependencies": {
+    "@team-game-box/sdk": "link:../../sdk",
+    "cn": "^0.5.2",
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.4.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.0"
+  }
+}

@@ -1,5 +1,3 @@
-"use client";
-
 // React hook: connection to TGB, the room, the host role and the game state.
 // Components only read `game` and call `send(action)`.
 
@@ -9,8 +7,8 @@ import type { Action, GameState } from "./engine";
 import { MafiaHost, readGame } from "./host";
 
 /** Public key of the Mafia game on TGB: public by design, every player sees it. */
-const PUBLIC_KEY = process.env.NEXT_PUBLIC_MAFIA_KEY || "tgb_pk_7b985a93adaa470cbcbf7ce7c13378f1e86f754fdbad40f48853bdb984c7f6f1";
-const TGB_URL = process.env.NEXT_PUBLIC_TGB_URL || undefined;
+const PUBLIC_KEY = import.meta.env.VITE_MAFIA_KEY || "tgb_pk_7b985a93adaa470cbcbf7ce7c13378f1e86f754fdbad40f48853bdb984c7f6f1";
+const TGB_URL = import.meta.env.VITE_TGB_URL || undefined;
 const HOST_TIMEOUT_SECONDS = 30;
 
 export type Status = "connecting" | "start" | "room" | "error";

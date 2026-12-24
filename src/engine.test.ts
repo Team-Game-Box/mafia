@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { applyMergePatch, createMergePatch } from "@team-game-box/sdk";
 import { type GameState, alive, aliveWith, apply, newGame, nightTargets, readableChannels, syncPlayers, tick, writableChannel } from "./engine.ts";
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
@@ -127,15 +128,13 @@ test("a player who leaves mid-game is out", () => {
   assert.equal(aliveWith(s, s.seats[leaving.id].role!).some((seat) => seat.id === leaving.id), false);
 });
 
-test("state survives a JSON Merge Patch round trip (null fields are dropped)", async () => {
-  const { applyMergePatch, createMergePatch } = await import("../../../../sdk/src/merge-patch.ts");
-  const { newGame: fresh } = await import("./engine.ts");
+test("state survives a JSON Merge Patch round trip (null fields are dropped)", () => {
   let s = started(5);
   const before = JSON.parse(JSON.stringify(s));
   const over = { ...s, phase: "over" as const, deadline: null, winner: "town" as const };
   const patched = applyMergePatch(before, createMergePatch(before, JSON.parse(JSON.stringify(over)))!) as Record<string, unknown>;
   assert.equal("deadline" in patched, false, "null removes the field on clients");
-  const restored = { ...fresh(), ...patched } as { deadline: number | null };
+  const restored = { ...newGame(), ...patched } as { deadline: number | null };
   assert.equal(restored.deadline, null, "defaults bring it back");
 });
 

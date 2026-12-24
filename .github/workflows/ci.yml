@@ -1,0 +1,41 @@
+# Сборка и тесты игры. SDK берётся из соседней папки ../../sdk, поэтому раскладка как в TGB.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: games/mafia
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: games/mafia
+      - uses: actions/checkout@v4
+        with:
+          repository: Team-Game-Box/sdk
+          path: sdk
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: games/mafia/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: |
+            games/mafia/pnpm-lock.yaml
+            sdk/pnpm-lock.yaml
+      - name: Сборка SDK
+        working-directory: sdk
+        run: pnpm install --frozen-lockfile && pnpm build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
