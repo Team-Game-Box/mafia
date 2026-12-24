@@ -3,7 +3,7 @@
 // If the host disappears, TGB picks a new host, and its MafiaHost continues from
 // room.state (everything needed is in the state, deadlines included).
 
-import { createMergePatch, type Json, type Room } from "@tgb/sdk";
+import { createMergePatch, type Json, type Room } from "@team-game-box/sdk";
 import { type Action, type GameState, apply, newGame, syncPlayers, tick } from "./engine.ts";
 
 /**

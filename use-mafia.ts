@@ -3,7 +3,7 @@
 // React hook: connection to TGB, the room, the host role and the game state.
 // Components only read `game` and call `send(action)`.
 
-import { TGB, TgbError, type Room } from "@tgb/sdk";
+import { TGB, TgbError, type Room } from "@team-game-box/sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Action, GameState } from "./engine";
 import { MafiaHost, readGame } from "./host";
