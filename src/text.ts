@@ -3,6 +3,8 @@ import type { ChatMessage, Phase, Role } from "./engine";
 
 const en = {
   title: "Mafia",
+  madeWith: "Made on Team Game Box",
+  tgbUrl: "https://tgb.kovalev.app/",
   tagline: "The classic party game. A narrator that never gets tired, chat for the town and a secret chat for the mafia.",
   name: "Your name",
   code: "Room code",
@@ -92,6 +94,8 @@ export type MafiaText = typeof en;
 
 const ru: MafiaText = {
   title: "Мафия",
+  madeWith: "Сделано на Team Game Box",
+  tgbUrl: "https://tgb.kovalev.app/ru/",
   tagline: "Классическая игра для компании. Ведущий, который не устаёт, чат для города и тайный чат для мафии.",
   name: "Твоё имя",
   code: "Код комнаты",

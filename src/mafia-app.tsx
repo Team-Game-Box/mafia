@@ -120,6 +120,9 @@ function StartScreen({ session, t }: { session: MafiaSession; t: MafiaText }) {
         <CardFan />
         <h1 className="bg-gradient-to-b from-white to-neutral-400 bg-clip-text text-5xl font-semibold tracking-tight text-transparent">{t.title}</h1>
         <p className="mt-4 text-lg text-neutral-400">{t.tagline}</p>
+        <a href={t.tgbUrl} target="_blank" rel="noopener" className="mt-5 inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-white">
+          <Logo size={16} /> {t.madeWith}
+        </a>
       </div>
       <form
         onSubmit={(event) => event.preventDefault()}
