@@ -1,5 +1,6 @@
 @import "tailwindcss" source("../");
 @import "./fonts/fonts.css";
+@custom-variant short (@media (max-height: 500px) and (orientation: landscape));
 
 /* Игра всегда тёмная. Цвета, скругления и анимации — те же, что были на сайте TGB. */
 @theme inline {
@@ -53,3 +54,8 @@
     cursor: pointer;
   }
 }
+
+/* Телефон: iOS приближает страницу при фокусе на поле со шрифтом меньше 16px. */
+input, select, textarea { font-size: max(16px, 1em); }
+html { -webkit-text-size-adjust: 100%; }
+button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

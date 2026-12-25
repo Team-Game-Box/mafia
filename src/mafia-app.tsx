@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Copy, Flag, Handshake, LogOut, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
+import { Check, Copy, Flag, EyeOff, Handshake, X, LogOut, MessageCircle, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type Channel,
@@ -34,13 +34,18 @@ const ROLE_STYLE: Record<Role, { gradient: string; glow: string }> = {
 };
 const ROLE_ORDER: Role[] = ["mafia", "detective", "doctor", "citizen"];
 
+const LANG_KEY = "tgb-lang"; // тот же ключ, что у сайта (web/src/lib/lang-pref.ts)
 function useLang(): [MafiaLang, (lang: MafiaLang) => void] {
   const [lang, setLang] = useState<MafiaLang>("en");
   useEffect(() => {
-    const saved = localStorage.getItem("tgb:lang");
-    setLang(saved === "ru" || saved === "en" ? saved : navigator.language.toLowerCase().startsWith("ru") ? "ru" : "en");
+    // Выбор пользователя сильнее всего (старый ключ игры читаем, чтобы выбор не пропал),
+    // иначе первый поддерживаемый язык из navigator.languages по порядку.
+    const saved = localStorage.getItem(LANG_KEY) ?? localStorage.getItem("tgb:lang");
+    const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
+    const preferred = languages.map((l) => String(l).toLowerCase().split("-")[0]).find((l) => l === "ru" || l === "en");
+    setLang(saved === "ru" || saved === "en" ? saved : preferred === "ru" ? "ru" : "en");
   }, []);
-  return [lang, (next) => (localStorage.setItem("tgb:lang", next), setLang(next))];
+  return [lang, (next) => (localStorage.setItem(LANG_KEY, next), setLang(next))];
 }
 
 export function MafiaApp() {
@@ -48,29 +53,41 @@ export function MafiaApp() {
   const [lang, setLang] = useLang();
   const t = mafiaText[lang];
   const night = session.game?.phase === "night";
+  // Партия идёт: на телефоне всё игровое на одном экране без прокрутки страницы.
+  const inGame = !!session.room && !!session.game && session.game.phase !== "lobby";
+  const [chatOpen, setChatOpen] = useState(false);
+  const unread = useUnread(session, chatOpen);
 
   return (
-    <div className={cn("relative min-h-dvh overflow-hidden transition-colors duration-1000", night ? "bg-[#05060f]" : "bg-black")}>
+    <div className={cn("relative min-h-dvh overflow-hidden transition-colors duration-1000", inGame && "max-lg:flex max-lg:h-dvh max-lg:flex-col", night ? "bg-[#05060f]" : "bg-black")}>
       <Backdrop night={night} />
-      <header className="relative z-10 border-b border-white/10 bg-black/40 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
-          <a href="/" className="flex items-center gap-2 text-sm text-neutral-400 hover:text-white">
+      <header className="relative z-10 border-b border-white/10 bg-black/40 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div className="mx-auto flex h-14 short:h-12 max-w-6xl items-center gap-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:gap-3">
+          <a href="/" className="flex min-h-11 min-w-11 items-center justify-center gap-2 text-sm text-neutral-300 hover:text-white">
             <Logo size={22} />
             <span className="hidden sm:inline">TGB</span>
           </a>
           <span className="text-neutral-700">/</span>
-          <span className="font-semibold text-white">{t.title}</span>
-          <div className="ml-auto flex items-center gap-2">
-            <button onClick={() => setLang(lang === "en" ? "ru" : "en")} className="rounded-md px-2 py-1 font-mono text-xs uppercase text-neutral-400 hover:bg-white/5 hover:text-white">
-              {lang === "en" ? "ru" : "en"}
+          <span className="truncate font-semibold text-white">{t.title}</span>
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-2">
+            {inGame && (
+              <button onClick={() => setChatOpen(true)} aria-label={t.tabs.chat} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-neutral-300 hover:bg-white/5 hover:text-white lg:hidden">
+                <MessageCircle className="size-5" />
+                {unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-xs font-semibold text-white">{unread > 9 ? "9+" : unread}</span>}
+              </button>
+            )}
+            <button onClick={() => setLang(lang === "en" ? "ru" : "en")} aria-label="Language" className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md px-2 font-mono text-sm uppercase hover:bg-white/5">
+              <span className={lang === "ru" ? "font-semibold text-white" : "text-neutral-500"}>RU</span>
+              <span className="text-neutral-600">|</span>
+              <span className={lang === "en" ? "font-semibold text-white" : "text-neutral-500"}>EN</span>
             </button>
             {session.room?.isHost && session.game && session.game.phase !== "lobby" && session.game.phase !== "over" && (
-              <button onClick={() => confirm(t.endGameConfirm) && session.send({ type: "lobby" })} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-neutral-400 hover:bg-white/5 hover:text-white">
+              <button onClick={() => confirm(t.endGameConfirm) && session.send({ type: "lobby" })} className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm text-neutral-300 hover:bg-white/5 hover:text-white">
                 <Flag className="size-4" /> <span className="hidden sm:inline">{t.endGame}</span>
               </button>
             )}
             {session.room && (
-              <button onClick={session.leave} className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-neutral-400 hover:bg-white/5 hover:text-white">
+              <button onClick={session.leave} className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm text-neutral-300 hover:bg-white/5 hover:text-white">
                 <LogOut className="size-4" /> <span className="hidden sm:inline">{t.leave}</span>
               </button>
             )}
@@ -78,8 +95,8 @@ export function MafiaApp() {
         </div>
       </header>
       {!session.online && <div className="relative z-10 bg-amber-500/15 py-1.5 text-center text-sm text-amber-300">{t.reconnecting}</div>}
-      <main className="relative z-10 mx-auto max-w-6xl px-4 py-6">
-        <Screen session={session} t={t} />
+      <main className={cn("relative z-10 mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-6", inGame ? "max-lg:flex max-lg:min-h-0 max-lg:flex-1 max-lg:flex-col lg:pb-6" : "pb-[max(1.5rem,env(safe-area-inset-bottom))]")}>
+        <Screen session={session} t={t} chatOpen={chatOpen} setChatOpen={setChatOpen} />
       </main>
     </div>
   );
@@ -94,12 +111,25 @@ function Backdrop({ night }: { night: boolean }) {
   );
 }
 
-function Screen({ session, t }: { session: MafiaSession; t: MafiaText }) {
-  if (session.status === "connecting") return <p className="py-24 text-center text-neutral-500">{t.connecting}</p>;
+/** Сколько сообщений игроков пришло, пока чат закрыт. */
+function useUnread(session: MafiaSession, open: boolean): number {
+  const game = session.game;
+  const me = session.room?.me;
+  const seq = game?.seq ?? 0;
+  const [seen, setSeen] = useState(seq);
+  useEffect(() => {
+    if (open) setSeen(seq);
+  }, [open, seq]);
+  if (!game || open) return 0;
+  return Object.values(game.chat).filter((m) => m.seq > seen && m.from !== "narrator" && m.from !== me).length;
+}
+
+function Screen({ session, t, chatOpen, setChatOpen }: { session: MafiaSession; t: MafiaText; chatOpen: boolean; setChatOpen: (open: boolean) => void }) {
+  if (session.status === "connecting") return <p className="py-24 text-center text-neutral-400">{t.connecting}</p>;
   if (session.status === "error") return <p className="py-24 text-center text-rose-400">{t.errors[session.error as keyof MafiaText["errors"]] ?? t.errors.generic}</p>;
   if (!session.room || !session.game) return <StartScreen session={session} t={t} />;
   if (session.game.phase === "lobby") return <Lobby session={session} t={t} />;
-  return <Table session={session} t={t} />;
+  return <Table session={session} t={t} chatOpen={chatOpen} setChatOpen={setChatOpen} />;
 }
 
 // ---------- start ----------
@@ -115,32 +145,32 @@ function StartScreen({ session, t }: { session: MafiaSession; t: MafiaText }) {
     setBusy(false);
   };
   return (
-    <div className="mx-auto grid max-w-4xl items-center gap-10 py-10 md:grid-cols-2">
+    <div className="mx-auto grid max-w-4xl items-center gap-6 py-2 sm:gap-10 sm:py-10 md:grid-cols-2">
       <div>
-        <CardFan />
-        <h1 className="bg-gradient-to-b from-white to-neutral-400 bg-clip-text text-5xl font-semibold tracking-tight text-transparent">{t.title}</h1>
+        <div className="hidden [@media(min-height:700px)]:block"><CardFan /></div>
+        <h1 className="bg-gradient-to-b from-white to-neutral-400 bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl">{t.title}</h1>
         <p className="mt-4 text-lg text-neutral-400">{t.tagline}</p>
-        <a href={t.tgbUrl} target="_blank" rel="noopener" className="mt-5 inline-flex items-center gap-2 text-sm text-neutral-500 hover:text-white">
+        <a href={t.tgbUrl} target="_blank" rel="noopener" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-neutral-400 hover:text-white">
           <Logo size={16} /> {t.madeWith}
         </a>
       </div>
       <form
         onSubmit={(event) => event.preventDefault()}
-        className="relative overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/80 p-6 backdrop-blur"
+        className="relative overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/80 p-4 backdrop-blur sm:p-6"
       >
         <RoleWatermark role="mafia" size={240} opacity={0.05} className="-right-16 -top-12 rotate-12" />
         <label className="mb-1.5 block text-sm text-neutral-400" htmlFor="name">{t.name}</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="nickname"
-          className="mb-4 w-full rounded-lg border border-white/10 bg-black px-3 py-2.5 text-base text-white outline-none focus:border-indigo-400" />
-        <ShimmerButton type="button" disabled={busy || !name.trim()} onClick={() => run(() => session.create(name))} className="w-full py-3 text-sm font-medium" background="rgba(10,10,10,1)" shimmerColor="#fda4af">
+          className="mb-4 min-h-12 w-full rounded-lg border border-white/10 bg-black px-3 py-2.5 text-base text-white outline-none focus:border-indigo-400" />
+        <ShimmerButton type="button" disabled={busy || !name.trim()} onClick={() => run(() => session.create(name))} className="min-h-12 w-full py-3 text-base font-medium" background="rgba(10,10,10,1)" shimmerColor="#fda4af">
           {t.create}
         </ShimmerButton>
-        <div className="my-5 flex items-center gap-3 text-xs text-neutral-600"><span className="h-px flex-1 bg-white/10" />{t.code}<span className="h-px flex-1 bg-white/10" /></div>
+        <div className="my-5 flex items-center gap-3 text-xs text-neutral-500"><span className="h-px flex-1 bg-white/10" />{t.code}<span className="h-px flex-1 bg-white/10" /></div>
         <div className="flex gap-2">
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))} placeholder="KQZT" aria-label={t.code}
-            className="w-full rounded-lg border border-white/10 bg-black px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-white outline-none focus:border-indigo-400" />
+            className="min-h-12 w-full min-w-0 rounded-lg border border-white/10 bg-black px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-white outline-none focus:border-indigo-400" />
           <button type="button" disabled={busy || code.length !== 4 || !name.trim()} onClick={() => run(() => session.join(code, name))}
-            className="rounded-lg border border-white/15 px-5 text-sm font-medium text-white transition hover:bg-white/5 disabled:opacity-40">{t.join}</button>
+            className="min-h-12 shrink-0 rounded-lg border border-white/15 px-5 text-base font-medium text-white transition hover:bg-white/5 disabled:opacity-40">{t.join}</button>
         </div>
         {session.error && <p className="mt-4 text-sm text-rose-400">{t.errors[session.error as keyof MafiaText["errors"]] ?? t.errors.generic}</p>}
         <BorderBeam size={100} duration={10} colorFrom="#f43f5e" colorTo="#6366f1" />
@@ -161,16 +191,16 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
-      <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-6 backdrop-blur">
+      <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-4 backdrop-blur sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-sm text-neutral-500">{t.room}</p>
-            <p className="font-mono text-5xl font-semibold tracking-[0.3em] text-white">{room.code}</p>
+            <p className="text-sm text-neutral-400">{t.room}</p>
+            <p className="font-mono text-4xl font-semibold tracking-[0.25em] text-white sm:text-5xl sm:tracking-[0.3em]">{room.code}</p>
           </div>
           <CopyLink code={room.code} t={t} />
         </div>
         <h2 className="mt-8 text-xl font-semibold text-white">{t.lobby.title}</h2>
-        <p className="mt-1 text-sm text-neutral-500">{fill(t.lobby.hint, { min: String(MIN_PLAYERS) })}</p>
+        <p className="mt-1 text-sm text-neutral-400">{fill(t.lobby.hint, { min: String(MIN_PLAYERS) })}</p>
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <AnimatePresence>
             {players.map((seat, i) => (
@@ -180,12 +210,12 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
                 <div className="flex min-w-0 flex-auto items-center gap-4">
                   <Avatar seat={seat} index={i} large />
                   <div className="min-w-0 flex-1 basis-auto">
-                    <p className="break-words text-base font-medium leading-snug text-white">{seat.name}</p>
+                    <p className="text-base font-medium leading-snug text-white [overflow-wrap:anywhere]">{seat.name}</p>
                     <Badges seat={seat} session={session} t={t} />
                   </div>
                 </div>
                 {isHost && seat.id !== room.me && (
-                  <button onClick={() => session.transferHost(seat.id)} className="shrink-0 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs text-neutral-300 transition hover:border-amber-400/40 hover:text-amber-200">
+                  <button onClick={() => session.transferHost(seat.id)} className="min-h-11 shrink-0 rounded-lg border border-white/10 px-3 text-sm text-neutral-300 transition hover:border-amber-400/40 hover:text-amber-200">
                     {t.lobby.makeHost}
                   </button>
                 )}
@@ -193,18 +223,21 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
             ))}
           </AnimatePresence>
         </ul>
-        <div className="mt-8">
+        <div className="sticky bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mt-6 rounded-2xl bg-neutral-950/90 py-2 backdrop-blur sm:static sm:bg-transparent sm:py-0 sm:backdrop-blur-none">
           {isHost ? (
-            <ShimmerButton disabled={players.length < MIN_PLAYERS} onClick={() => session.send({ type: "start" })} className="px-8 py-3 text-sm font-medium disabled:opacity-40" background="rgba(10,10,10,1)" shimmerColor="#fda4af">
-              {t.lobby.start}
-            </ShimmerButton>
+            <>
+              <p className="mb-2 text-sm text-neutral-300">{players.length < MIN_PLAYERS ? fill(t.lobby.needMore, { n: String(MIN_PLAYERS - players.length) }) : fill(t.lobby.ready, { n: String(players.length) })}</p>
+              <ShimmerButton disabled={players.length < MIN_PLAYERS} onClick={() => session.send({ type: "start" })} className="min-h-12 w-full px-8 py-3 text-base font-medium disabled:opacity-40 sm:w-auto" background="rgba(10,10,10,1)" shimmerColor="#fda4af">
+                {t.lobby.start}
+              </ShimmerButton>
+            </>
           ) : (
-            <p className="text-sm text-neutral-500">{t.lobby.waitHost}</p>
+            <p className="text-sm text-neutral-300">{t.lobby.waitHost}</p>
           )}
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-6 backdrop-blur">
+      <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-4 backdrop-blur sm:p-6">
         <h2 className="mb-4 font-semibold text-white">{t.lobby.settings}</h2>
         <div className="space-y-4 text-sm">
           <NumberField label={t.lobby.night} min={15} max={180} value={settings.nightSeconds} disabled={!isHost} onChange={(v) => set({ nightSeconds: v })} />
@@ -212,10 +245,10 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
           <NumberField label={t.lobby.vote} min={15} max={120} value={settings.voteSeconds} disabled={!isHost} onChange={(v) => set({ voteSeconds: v })} />
           <Toggle icon={<RoleArt role="doctor" size={22} />} label={t.lobby.doctor} value={settings.doctor} disabled={!isHost} onChange={(v) => set({ doctor: v })} />
           <Toggle icon={<RoleArt role="detective" size={22} />} label={t.lobby.detective} value={settings.detective} disabled={!isHost} onChange={(v) => set({ detective: v })} />
-          <div className="flex items-center justify-between">
+          <div className="flex min-h-11 items-center justify-between">
             <span className="flex items-center gap-2.5 text-neutral-400"><RoleArt role="mafia" size={22} />{t.lobby.mafia}</span>
             <select disabled={!isHost} value={settings.mafiaCount} onChange={(e) => set({ mafiaCount: Number(e.target.value) })}
-              className="rounded-md border border-white/10 bg-black px-2 py-1 text-white disabled:opacity-60">
+              className="min-h-11 rounded-md border border-white/10 bg-black px-2 py-1 text-base text-white disabled:opacity-60">
               <option value={0}>{t.lobby.auto} ({mafiaCountFor(Math.max(players.length, MIN_PLAYERS), settings)})</option>
               {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
@@ -250,7 +283,7 @@ function NumberField({ label, value, min, max, disabled, onChange }: { label: st
   return (
     <label className="flex items-center justify-between gap-3">
       <span className="text-neutral-400">
-        {label} <span className="text-xs text-neutral-600">{min}–{max}</span>
+        {label} <span className="text-xs text-neutral-500">{min}–{max}</span>
       </span>
       <input
         type="text"
@@ -261,7 +294,7 @@ function NumberField({ label, value, min, max, disabled, onChange }: { label: st
         onChange={(e) => setDraft(e.target.value.replace(/\D/g, "").slice(0, 3))}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && (e.currentTarget as HTMLInputElement).blur()}
-        className="w-20 rounded-md border border-white/10 bg-black px-2 py-1 text-right text-base text-white tabular-nums outline-none focus:border-indigo-400 disabled:opacity-60"
+        className="min-h-11 w-20 rounded-md border border-white/10 bg-black px-2 py-1 text-right text-base text-white tabular-nums outline-none focus:border-indigo-400 disabled:opacity-60"
       />
     </label>
   );
@@ -269,7 +302,7 @@ function NumberField({ label, value, min, max, disabled, onChange }: { label: st
 
 function Toggle({ icon, label, value, disabled, onChange }: { icon?: React.ReactNode; label: string; value: boolean; disabled: boolean; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" disabled={disabled} onClick={() => onChange(!value)} className="flex w-full items-center justify-between disabled:cursor-default">
+    <button type="button" disabled={disabled} onClick={() => onChange(!value)} className="flex min-h-11 w-full items-center justify-between disabled:cursor-default">
       <span className="flex items-center gap-2.5 text-neutral-400">{icon}{label}</span>
       <span className={cn("relative h-6 w-11 rounded-full transition", value ? "bg-indigo-500" : "bg-white/10", disabled && "opacity-60")}>
         <span className={cn("absolute top-0.5 size-5 rounded-full bg-white transition-all", value ? "left-5.5" : "left-0.5")} />
@@ -287,7 +320,7 @@ function CopyLink({ code, t }: { code: string; t: MafiaText }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="grid place-items-center rounded-full border border-white/15 px-4 py-2 text-sm text-white transition *:[grid-area:1/1] hover:bg-white/5"
+      className="grid min-h-11 place-items-center rounded-full border border-white/15 px-4 py-2 text-sm text-white transition *:[grid-area:1/1] hover:bg-white/5"
     >
       {/* Обе надписи в одной ячейке, видна одна: кнопка не меняет размер при нажатии. */}
       <span className={cn("flex items-center gap-2", copied && "invisible")}><Copy className="size-4" /> {t.copyLink}</span>
@@ -298,22 +331,45 @@ function CopyLink({ code, t }: { code: string; t: MafiaText }) {
 
 // ---------- the table: game in progress ----------
 
-function Table({ session, t }: { session: MafiaSession; t: MafiaText }) {
+function Table({ session, t, chatOpen, setChatOpen }: { session: MafiaSession; t: MafiaText; chatOpen: boolean; setChatOpen: (open: boolean) => void }) {
   const game = session.game!;
   const me = session.room!.me;
+  const mySeat = game.seats[me];
+
+  // Подсказка и выбор: что сейчас нужно сделать и что уже выбрано.
+  const night = game.phase === "night";
+  const nightDone =
+    (mySeat?.role === "mafia" && me in game.night.kills) ||
+    (mySeat?.role === "doctor" && game.night.heal !== null) ||
+    (mySeat?.role === "detective" && game.night.check !== null);
+  const chosenId = night
+    ? mySeat?.role === "mafia" ? game.night.kills[me] : mySeat?.role === "doctor" ? game.night.heal : mySeat?.role === "detective" ? game.night.check : null
+    : game.phase === "vote" ? game.votes[me] || null : null;
+  let hint = "";
+  if (night) {
+    if (!mySeat?.alive) hint = t.action.deadNight;
+    else if (nightDone) hint = t.action.done;
+    else hint = t.action[mySeat.role ?? "citizen"];
+  } else if (game.phase === "vote" && mySeat?.alive) hint = t.action.vote + "?";
+  const chosenName = chosenId ? game.seats[chosenId]?.name : null;
+  const over = game.phase === "over";
+
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
-      <div className="min-w-0 space-y-5">
-        <PhaseBar game={game} offset={session.clockOffset} t={t} />
-        {game.phase === "over" ? <GameOver session={session} t={t} /> : <MyRole seat={game.seats[me]} game={game} t={t} />}
-        <Players session={session} t={t} />
+    <div className="grid gap-4 max-lg:min-h-0 max-lg:flex-1 lg:grid-cols-[1fr_380px] lg:gap-5">
+      {/* Телефон: один экран, прокрутка только внутри списка игроков (в конце партии — внутри колонки). */}
+      <div className={cn("flex min-h-0 min-w-0 flex-col gap-3 lg:block lg:space-y-5", "max-lg:short:grid max-lg:short:grid-cols-[17rem_minmax(0,1fr)] max-lg:short:items-start max-lg:short:gap-3", over && "max-lg:overflow-y-auto")}>
+        <div className="flex shrink-0 flex-col gap-3 lg:space-y-5 lg:block">
+          <PhaseBar game={game} offset={session.clockOffset} t={t} hint={hint} chosen={chosenName ? fill(t.chosen, { name: chosenName }) : null} />
+          {over ? <GameOver session={session} t={t} /> : <MyRole seat={mySeat} game={game} t={t} />}
+        </div>
+        <Players session={session} t={t} nightDone={nightDone} />
       </div>
-      <Chat session={session} t={t} />
+      <Chat session={session} t={t} open={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
   );
 }
 
-function PhaseBar({ game, offset, t }: { game: GameState; offset: number; t: MafiaText }) {
+function PhaseBar({ game, offset, t, hint, chosen }: { game: GameState; offset: number; t: MafiaText; hint: string; chosen: string | null }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250);
@@ -321,20 +377,29 @@ function PhaseBar({ game, offset, t }: { game: GameState; offset: number; t: Maf
   }, []);
   const left = game.deadline === null ? null : Math.max(0, Math.ceil((game.deadline + offset - now) / 1000));
   const Icon = game.phase === "night" ? Moon : game.phase === "vote" ? Vote : game.phase === "over" ? Skull : Sun;
+  // Панель липнет к верху: фаза, таймер и что делать — всегда на виду.
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-neutral-950/70 px-5 py-4 backdrop-blur">
-      <motion.span key={game.phase} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}
-        className={cn("grid size-11 place-items-center rounded-xl", game.phase === "night" ? "bg-indigo-500/20 text-indigo-300" : "bg-amber-400/15 text-amber-300")}>
-        <Icon className="size-5" />
-      </motion.span>
-      <div>
-        <p className="text-lg font-semibold text-white">{t.phase[game.phase]}</p>
-        {game.round > 0 && <p className="text-xs text-neutral-500">#{game.round}</p>}
+    <div className="rounded-2xl border border-white/10 bg-neutral-950/90 px-4 py-2.5 backdrop-blur-xl sm:px-5 sm:py-3">
+      <div className="flex items-center gap-3">
+        <motion.span key={game.phase} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}
+          className={cn("grid size-10 shrink-0 place-items-center rounded-xl", game.phase === "night" ? "bg-indigo-500/20 text-indigo-300" : "bg-amber-400/15 text-amber-300")}>
+          <Icon className="size-5" />
+        </motion.span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-lg font-semibold leading-tight text-white">{t.phase[game.phase]}</p>
+          {game.round > 0 && <p className="text-sm text-neutral-400">#{game.round}</p>}
+        </div>
+        {left !== null && (
+          <span className={cn("ml-auto shrink-0 font-mono text-3xl tabular-nums short:text-2xl", left <= 10 ? "text-rose-400" : "text-white")} aria-live="off">
+            {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
+          </span>
+        )}
       </div>
-      {left !== null && (
-        <span className={cn("ml-auto font-mono text-3xl tabular-nums", left <= 10 ? "text-rose-400" : "text-white")}>
-          {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
-        </span>
+      {(hint || chosen) && (
+        <p className="mt-2 text-base font-medium leading-snug text-indigo-200" aria-live="polite">
+          {hint}
+          {chosen && <span className="block text-emerald-300">{chosen}</span>}
+        </p>
       )}
     </div>
   );
@@ -342,39 +407,47 @@ function PhaseBar({ game, offset, t }: { game: GameState; offset: number; t: Maf
 
 function MyRole({ seat, game, t }: { seat: Seat | undefined; game: GameState; t: MafiaText }) {
   const [open, setOpen] = useState(false);
+  // Карту нельзя оставлять открытой: сосед увидит. Прячем сама через 5 секунд.
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => setOpen(false), 5000);
+    return () => clearTimeout(timer);
+  }, [open]);
   if (!seat?.role) return null;
   const role = seat.role;
   const style = ROLE_STYLE[role];
   const partners = role === "mafia" ? alive(game).filter((s) => s.role === "mafia" && s.id !== seat.id) : [];
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-white/10 bg-neutral-950/80 px-4 text-left" aria-label={t.tapToReveal}>
+        <CardBackArt size={32} className="shrink-0 -rotate-6" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm text-neutral-400">{t.yourRole}</span>
+          <span className="block truncate text-base text-white">{t.tapToReveal}</span>
+        </span>
+        {!seat.alive && <span className="text-sm text-neutral-400">· {t.dead}</span>}
+      </button>
+    );
+  }
   return (
-    <button onClick={() => setOpen(!open)} className="block w-full text-left [perspective:1200px]" aria-label={t.tapToReveal}>
-      <motion.div animate={{ rotateY: open ? 180 : 0 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className="relative h-56 [transform-style:preserve-3d] sm:h-40">
-        {/* рубашка */}
-        <div className="absolute inset-0 flex items-center gap-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 px-6 [backface-visibility:hidden]">
-          <CardBackArt size={104} className="shrink-0 -rotate-6 drop-shadow-[0_10px_30px_rgba(99,102,241,0.35)]" />
-          <div>
-            <p className="text-sm text-neutral-500">{t.yourRole}</p>
-            <p className="text-lg text-white">{t.tapToReveal}</p>
-          </div>
-        </div>
-        {/* лицо карты */}
-        <div className={cn("absolute inset-0 flex items-center gap-4 overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br px-4 [backface-visibility:hidden] [transform:rotateY(180deg)] sm:gap-6 sm:px-6", style.gradient)}>
-          <RoleWatermark role={role} size={220} opacity={0.14} className="-right-8 -bottom-14 rotate-[-14deg]" />
-          <div className="relative grid size-24 shrink-0 place-items-center sm:size-28">
-            <span className={cn("absolute inset-2 rounded-full blur-2xl", style.glow)} />
-            <span className="absolute inset-0 rounded-full border border-white/20 bg-black/15" />
-            <RoleArt role={role} size={84} className="relative drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-2xl font-semibold tracking-tight text-white">{t.role[role].name}{!seat.alive && <span className="ml-2 text-sm font-normal text-white/60">· {t.dead}</span>}</p>
-            <p className="mt-1.5 max-w-md text-sm leading-relaxed text-white/85">{t.role[role].text}</p>
-            {partners.length > 0 && (
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-white/75"><Handshake className="size-3.5" /> {partners.map((p) => p.name).join(", ")}</p>
-            )}
-          </div>
-        </div>
-      </motion.div>
-    </button>
+    <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className={cn("relative flex items-center gap-3 overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br px-4 py-4 sm:gap-6 sm:px-6", style.gradient)}>
+      <RoleWatermark role={role} size={200} opacity={0.14} className="-right-8 -bottom-14 rotate-[-14deg]" />
+      <div className="relative grid size-20 shrink-0 place-items-center sm:size-28">
+        <span className={cn("absolute inset-2 rounded-full blur-2xl", style.glow)} />
+        <span className="absolute inset-0 rounded-full border border-white/20 bg-black/15" />
+        <RoleArt role={role} size={68} className="relative drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]" />
+      </div>
+      <div className="relative min-w-0 flex-1">
+        <p className="text-2xl font-semibold tracking-tight text-white">{t.role[role].name}{!seat.alive && <span className="ml-2 text-sm font-normal text-white/70">· {t.dead}</span>}</p>
+        <p className="mt-1 max-w-md text-sm leading-relaxed text-white/90">{t.role[role].text}</p>
+        {partners.length > 0 && (
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-white/85"><Handshake className="size-4 shrink-0" /> <span className="[overflow-wrap:anywhere]">{partners.map((p) => p.name).join(", ")}</span></p>
+        )}
+        <button onClick={() => setOpen(false)} className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-black/40 px-4 text-sm font-medium text-white">
+          <EyeOff className="size-4" /> {t.hideCard}
+        </button>
+      </div>
+    </motion.div>
   );
 }
 
@@ -405,33 +478,32 @@ function CardFan() {
   );
 }
 
-function Players({ session, t }: { session: MafiaSession; t: MafiaText }) {
+function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaText; nightDone: boolean }) {
   const game = session.game!;
   const me = session.room!.me;
   const mySeat = game.seats[me];
   const targets = new Set(nightTargets(game, me).map((seat) => seat.id));
   const counts = voteCounts(game);
   const myVote = game.votes[me];
-  const nightDone =
-    (mySeat?.role === "mafia" && me in game.night.kills) ||
-    (mySeat?.role === "doctor" && game.night.heal !== null) ||
-    (mySeat?.role === "detective" && game.night.check !== null);
   const actionLabel = mySeat?.role === "mafia" ? t.action.kill : mySeat?.role === "doctor" ? t.action.save : t.action.check;
-
-  let hint = "";
-  if (game.phase === "night") {
-    if (!mySeat?.alive) hint = t.action.deadNight;
-    else if (nightDone) hint = t.action.done;
-    else hint = t.action[mySeat.role ?? "citizen"];
-  }
+  // Нажатие на игрока только выбирает его; действие уходит после подтверждения в шторке.
+  const [pending, setPending] = useState<{ id: string; kind: "night" | "vote" } | null>(null);
+  useEffect(() => setPending(null), [game.phase]);
+  const pendingSeat = pending ? game.seats[pending.id] : null;
+  const confirm = () => {
+    if (!pending) return;
+    navigator.vibrate?.(40);
+    session.send({ type: pending.kind, target: pending.id });
+    setPending(null);
+  };
+  const stickyBottom = "max-lg:shrink-0 lg:sticky lg:bottom-3 lg:z-20";
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-5 backdrop-blur">
-      <div className="mb-4 flex items-center gap-2 text-sm text-neutral-400">
+    <section className="flex min-h-0 flex-1 flex-col rounded-2xl border border-white/10 bg-neutral-950/70 p-3 backdrop-blur max-lg:short:h-full lg:block sm:p-5">
+      <div className="mb-3 flex shrink-0 items-center gap-2 text-sm text-neutral-300">
         <Users className="size-4" /> {t.lobby.players} · {alive(game).length}/{game.order.length}
-        {hint && <span className="ml-auto text-right text-indigo-300">{hint}</span>}
       </div>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid min-h-0 auto-rows-max grid-cols-2 content-start gap-2 max-lg:short:grid-cols-3 max-lg:flex-1 max-lg:overflow-y-auto lg:gap-2.5 xl:grid-cols-3">
         {game.order.map((id, i) => {
           const seat = game.seats[id];
           if (!seat) return null;
@@ -439,43 +511,62 @@ function Players({ session, t }: { session: MafiaSession; t: MafiaText }) {
           const checked = mySeat?.role === "detective" && id in game.checks;
           const canNight = game.phase === "night" && targets.has(id) && !nightDone;
           const canVote = game.phase === "vote" && mySeat?.alive && seat.alive && id !== me;
+          const actionable = canNight || canVote;
           const chosen = game.phase === "night" && (game.night.kills[me] === id || (mySeat?.role === "doctor" && game.night.heal === id) || (mySeat?.role === "detective" && game.night.check === id));
+          const Row = actionable ? "button" : "div";
           return (
-            <li key={id} className={cn("relative overflow-hidden rounded-2xl border px-4 py-3.5 transition", seat.alive ? "border-white/10 bg-white/[0.03]" : "border-white/5 bg-white/[0.01] opacity-50", (chosen || myVote === id) && "border-indigo-400/60 bg-indigo-500/10")}>
+            <li key={id} className={cn("relative overflow-hidden rounded-2xl border transition", seat.alive ? "border-white/10 bg-white/[0.03]" : "border-white/5 bg-white/[0.01] opacity-60", (chosen || myVote === id) && "border-indigo-400/70 bg-indigo-500/15", pending?.id === id && "border-amber-300/70")}>
               {showRole && seat.role && <RoleWatermark role={seat.role} size={96} opacity={0.07} className="-right-4 -bottom-6 rotate-[-12deg]" />}
-              <div className="relative flex items-center gap-3">
+              <Row
+                {...(actionable ? { type: "button" as const, onClick: () => (navigator.vibrate?.(15), setPending({ id, kind: canNight ? "night" : "vote" })) } : {})}
+                className={cn("relative flex min-h-14 w-full items-center gap-2 px-3 py-2 text-left sm:gap-3 sm:px-4", actionable && "flex-wrap active:bg-white/10")}
+              >
                 <Avatar seat={seat} index={i} />
-                <div className="min-w-0 flex-1">
-                  <p className={cn("break-words text-base font-medium leading-snug", seat.alive ? "text-white" : "text-neutral-500 line-through")}>{seat.name}</p>
-                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-neutral-400">
+                <div className="min-w-[6rem] flex-1">
+                  <p className={cn("text-sm font-medium leading-snug sm:text-base [overflow-wrap:anywhere]", seat.alive ? "text-white" : "text-neutral-400 line-through")}>{seat.name}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-sm text-neutral-300 empty:hidden">
                     {showRole && seat.role ? <span className="inline-flex items-center gap-1"><RoleArt role={seat.role} size={14} />{t.role[seat.role].name}</span> : ""}
                     {checked && <span className={cn("ml-1 inline-flex items-center gap-1", game.checks[id] ? "text-rose-400" : "text-emerald-400")}><DetectiveArt size={14} />{game.checks[id] ? t.action.isMafia : t.action.notMafia}</span>}
                   </p>
                 </div>
-                {game.phase === "vote" && counts[id] ? <span className="ml-auto rounded-full bg-rose-500/20 px-2 py-0.5 text-xs text-rose-300">{counts[id]}</span> : null}
-              </div>
-              {(canNight || canVote) && (
-                <button
-                  onClick={() => session.send(canNight ? { type: "night", target: id } : { type: "vote", target: id })}
-                  className={cn("mt-3 w-full rounded-lg py-2 text-sm font-medium transition", canNight && mySeat?.role === "mafia" ? "bg-rose-500/80 text-white hover:bg-rose-500" : "bg-white/10 text-white hover:bg-white/20")}
-                >
-                  {canNight ? actionLabel : t.action.vote}
-                </button>
-              )}
+                {game.phase === "vote" && counts[id] ? <span className="rounded-full bg-rose-500/20 px-2.5 py-1 text-sm text-rose-300">{counts[id]}</span> : null}
+                {actionable && (
+                  <span className={cn("grid min-h-11 shrink-0 place-items-center rounded-lg px-4 text-base font-medium w-full", canNight && mySeat?.role === "mafia" ? "bg-rose-500/80 text-white" : "bg-white/10 text-white")}>
+                    {canNight ? actionLabel : t.action.vote}
+                  </span>
+                )}
+              </Row>
             </li>
           );
         })}
       </ul>
       {game.phase === "day" && mySeat?.alive && (
-        <button disabled={!!game.ready[me]} onClick={() => session.send({ type: "ready" })} className="mt-4 w-full rounded-lg border border-white/15 py-2 text-sm text-white transition hover:bg-white/5 disabled:opacity-50">
+        <button disabled={!!game.ready[me]} onClick={() => session.send({ type: "ready" })} className={cn(stickyBottom, "mt-4 min-h-12 w-full rounded-lg border border-white/15 bg-neutral-900 py-3 text-base text-white shadow-lg shadow-black/50 transition hover:bg-neutral-800 disabled:opacity-70")}>
           {game.ready[me] ? t.action.readyDone : `${t.action.ready} · ${Object.keys(game.ready).length}/${alive(game).length}`}
         </button>
       )}
       {game.phase === "vote" && mySeat?.alive && (
-        <button onClick={() => session.send({ type: "vote", target: "" })} className={cn("mt-4 w-full rounded-lg border py-2 text-sm transition", myVote === "" ? "border-indigo-400/60 bg-indigo-500/10 text-white" : "border-white/15 text-neutral-300 hover:bg-white/5")}>
+        <button onClick={() => session.send({ type: "vote", target: "" })} className={cn(stickyBottom, "mt-4 min-h-12 w-full rounded-lg border bg-neutral-900 py-3 text-base shadow-lg shadow-black/50 transition", myVote === "" ? "border-indigo-400/70 bg-indigo-950 text-white" : "border-white/15 text-neutral-200 hover:bg-neutral-800")}>
           {t.action.skip}
         </button>
       )}
+      <AnimatePresence>
+        {pending && pendingSeat && (
+          <>
+            <motion.div key="shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPending(null)} className="fixed inset-0 z-50 bg-black/60" />
+            <motion.div key="sheet" role="dialog" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 30 }}
+              className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-lg rounded-t-3xl border border-white/10 bg-neutral-950 px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <p className="mb-4 text-center text-xl font-semibold text-white [overflow-wrap:anywhere]">
+                {(pending.kind === "night" ? actionLabel : t.action.vote)}: {pendingSeat.name}?
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <button onClick={() => setPending(null)} className="min-h-14 rounded-xl border border-white/15 text-base text-white">{t.cancel}</button>
+                <button onClick={confirm} className={cn("min-h-14 rounded-xl text-base font-semibold text-white", pending.kind === "night" && mySeat?.role === "mafia" ? "bg-rose-500" : "bg-indigo-500")}>{t.confirm}</button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
@@ -485,13 +576,14 @@ function GameOver({ session, t }: { session: MafiaSession; t: MafiaText }) {
   const isHost = session.room!.isHost;
   return (
     <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-      className={cn("relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br p-8 text-center", game.winner === "mafia" ? "from-rose-600/40 to-black" : "from-amber-400/30 to-black")}>
-      {game.winner === "mafia" ? <MafiaWinArt className="mx-auto h-auto w-60" /> : <TownWinArt className="mx-auto h-auto w-60" />}
+      className={cn("relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br p-5 text-center sm:p-8", game.winner === "mafia" ? "from-rose-600/40 to-black" : "from-amber-400/30 to-black")}>
+      {game.winner === "mafia" ? <MafiaWinArt className="mx-auto h-auto w-44 max-w-full sm:w-60" /> : <TownWinArt className="mx-auto h-auto w-44 max-w-full sm:w-60" />}
       <h2 className="mt-3 text-3xl font-semibold text-white">{game.winner === "mafia" ? t.over.mafia : t.over.town}</h2>
+      {!isHost && <p className="mt-4 text-base text-neutral-300">{t.over.waitHost}</p>}
       {isHost && (
-        <div className="mt-6 flex justify-center gap-3">
-          <ShimmerButton onClick={() => session.send({ type: "start" })} className="px-6 py-2.5 text-sm" background="rgba(10,10,10,1)">{t.over.again}</ShimmerButton>
-          <button onClick={() => session.send({ type: "lobby" })} className="rounded-full border border-white/20 px-6 py-2.5 text-sm text-white hover:bg-white/5">{t.over.toLobby}</button>
+        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+          <ShimmerButton onClick={() => session.send({ type: "start" })} className="min-h-12 px-6 py-2.5 text-base" background="rgba(10,10,10,1)">{t.over.again}</ShimmerButton>
+          <button onClick={() => session.send({ type: "lobby" })} className="min-h-12 rounded-full border border-white/20 px-6 py-2.5 text-base text-white hover:bg-white/5">{t.over.toLobby}</button>
         </div>
       )}
       <BorderBeam size={140} duration={8} colorFrom="#fbbf24" colorTo="#f43f5e" />
@@ -501,7 +593,7 @@ function GameOver({ session, t }: { session: MafiaSession; t: MafiaText }) {
 
 // ---------- chat ----------
 
-function Chat({ session, t }: { session: MafiaSession; t: MafiaText }) {
+function Chat({ session, t, open, onClose }: { session: MafiaSession; t: MafiaText; open: boolean; onClose: () => void }) {
   const game = session.game!;
   const me = session.room!.me;
   const channels = readableChannels(game, me);
@@ -523,7 +615,7 @@ function Chat({ session, t }: { session: MafiaSession; t: MafiaText }) {
   );
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });
-  }, [messages.length]);
+  }, [messages.length, open]);
 
   const canWrite = writable === active;
   const submit = () => {
@@ -533,14 +625,15 @@ function Chat({ session, t }: { session: MafiaSession; t: MafiaText }) {
   };
 
   return (
-    <aside className="flex h-[70dvh] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/80 backdrop-blur lg:sticky lg:top-6 lg:h-[calc(100dvh-8rem)]">
-      <div className="flex gap-1 border-b border-white/10 p-2">
+    <aside className={cn("flex-col overflow-hidden border-white/10 bg-neutral-950 max-lg:fixed max-lg:inset-0 max-lg:z-50 max-lg:pl-[env(safe-area-inset-left)] max-lg:pr-[env(safe-area-inset-right)] max-lg:pt-[env(safe-area-inset-top)] lg:sticky lg:top-6 lg:flex lg:h-[calc(100dvh-8rem)] lg:min-h-[420px] lg:rounded-2xl lg:border lg:bg-neutral-950/80 lg:backdrop-blur", open ? "flex" : "hidden")}>
+      <div className="flex gap-1 overflow-x-auto border-b border-white/10 p-2">
         {channels.map((channel) => (
           <button key={channel} onClick={() => setTab(channel)}
-            className={cn("rounded-lg px-3 py-1.5 text-sm transition", active === channel ? (channel === "mafia" ? "bg-rose-500/20 text-rose-200" : "bg-white/10 text-white") : "text-neutral-500 hover:text-white")}>
+            className={cn("min-h-11 rounded-lg px-4 text-sm transition", active === channel ? (channel === "mafia" ? "bg-rose-500/20 text-rose-200" : "bg-white/10 text-white") : "text-neutral-300 hover:text-white")}>
             {t.chat[channel]}
           </button>
         ))}
+        <button onClick={onClose} aria-label={t.cancel} className="ml-auto grid min-h-11 min-w-11 place-items-center rounded-lg text-neutral-300 hover:text-white lg:hidden"><X className="size-5" /></button>
       </div>
       <div ref={list} className="flex-1 space-y-2.5 overflow-y-auto p-4">
         {messages.map((message) =>
@@ -549,8 +642,8 @@ function Chat({ session, t }: { session: MafiaSession; t: MafiaText }) {
               {eventText(t, message)}
             </p>
           ) : (
-            <div key={message.seq} className={cn("max-w-[85%]", message.from === me && "ml-auto text-right")}>
-              <p className="text-[11px] text-neutral-500">{game.seats[message.from]?.name ?? "?"}</p>
+            <div key={message.seq} className={cn("max-w-[85%] [overflow-wrap:anywhere]", message.from === me && "ml-auto text-right")}>
+              <p className="text-xs text-neutral-400">{game.seats[message.from]?.name ?? "?"}</p>
               <p className={cn("inline-block rounded-2xl px-3 py-1.5 text-sm", message.from === me ? "bg-indigo-500/80 text-white" : active === "mafia" ? "bg-rose-500/15 text-rose-100" : "bg-white/[0.06] text-neutral-100")}>
                 {message.text}
               </p>
@@ -558,11 +651,11 @@ function Chat({ session, t }: { session: MafiaSession; t: MafiaText }) {
           ),
         )}
       </div>
-      <form onSubmit={(e) => (e.preventDefault(), submit())} className="flex gap-2 border-t border-white/10 p-3">
+      <form onSubmit={(e) => (e.preventDefault(), submit())} className="flex gap-2 border-t border-white/10 p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} disabled={!canWrite}
           placeholder={canWrite ? t.chat.placeholder[active] : t.chat.sleeping}
-          className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black px-3 py-2 text-base text-white outline-none focus:border-indigo-400 disabled:opacity-50" />
-        <button disabled={!canWrite || !text.trim()} aria-label={t.chat.send} className="grid size-10 place-items-center rounded-lg bg-white text-black transition hover:bg-neutral-200 disabled:opacity-30">
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/10 bg-black px-3 py-2 text-base text-white outline-none focus:border-indigo-400 disabled:opacity-50" />
+        <button disabled={!canWrite || !text.trim()} aria-label={t.chat.send} className="grid size-11 shrink-0 place-items-center rounded-lg bg-white text-black transition hover:bg-neutral-200 disabled:opacity-30">
           <Send className="size-4" />
         </button>
       </form>
@@ -574,7 +667,7 @@ function Chat({ session, t }: { session: MafiaSession; t: MafiaText }) {
 
 function Avatar({ seat, index, large = false }: { seat: Seat; index: number; large?: boolean }) {
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-full font-semibold text-black", large ? "size-12 text-lg" : "size-10 text-base", AVATAR_COLORS[index % AVATAR_COLORS.length], !seat.alive && "grayscale")}>
+    <span className={cn("grid shrink-0 place-items-center rounded-full font-semibold text-black", large ? "size-12 text-lg" : "size-8 text-sm sm:size-10 sm:text-base", AVATAR_COLORS[index % AVATAR_COLORS.length], !seat.alive && "grayscale")}>
       {seat.name.slice(0, 1).toUpperCase()}
     </span>
   );
