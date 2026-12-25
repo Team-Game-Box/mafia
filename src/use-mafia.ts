@@ -69,10 +69,10 @@ export function useMafia(): MafiaSession {
       setRoom(null);
       setGame(null);
       setStatus("start");
-      history.replaceState(null, "", location.pathname);
+      setRoomInAddress(null);
     });
 
-    history.replaceState(null, "", `?room=${joined.code}`);
+    setRoomInAddress(joined.code);
     setRoom(joined);
     setStatus("room");
     followHost();
@@ -148,6 +148,19 @@ export function useMafia(): MafiaSession {
   const transferHost = useCallback((playerId: string) => room?.transferHost(playerId), [room]);
 
   return { status, error, room, game, clockOffset, online, savedName, create, join, send, transferHost, leave };
+}
+
+/**
+ * Put the room code in the address (or remove it) and keep the other
+ * parameters: the TGB studio opens the game with `tgb_studio=<seat>`, and a
+ * reload of the frame must stay in the studio.
+ */
+function setRoomInAddress(code: string | null): void {
+  const params = new URLSearchParams(location.search);
+  if (code) params.set("room", code);
+  else params.delete("room");
+  const query = params.toString();
+  history.replaceState(null, "", location.pathname + (query ? `?${query}` : ""));
 }
 
 function errorCode(problem: unknown): string {
