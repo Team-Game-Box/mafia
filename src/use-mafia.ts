@@ -28,6 +28,8 @@ export interface MafiaSession {
   /** Передать роль хоста (только если ты хост). */
   transferHost: (playerId: string) => void;
   leave: () => void;
+  /** Close the room for everyone (host only). */
+  end: () => Promise<void>;
 }
 
 export function useMafia(): MafiaSession {
@@ -145,9 +147,16 @@ export function useMafia(): MafiaSession {
   );
 
   const leave = useCallback(() => void room?.leave(), [room]);
+  const end = useCallback(async () => {
+    try {
+      await room?.end();
+    } catch {
+      // The room is already gone: the "closed" event resets the screen.
+    }
+  }, [room]);
   const transferHost = useCallback((playerId: string) => room?.transferHost(playerId), [room]);
 
-  return { status, error, room, game, clockOffset, online, savedName, create, join, send, transferHost, leave };
+  return { status, error, room, game, clockOffset, online, savedName, create, join, send, transferHost, leave, end };
 }
 
 /**

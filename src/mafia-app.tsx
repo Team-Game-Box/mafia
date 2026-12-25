@@ -23,6 +23,8 @@ import { BorderBeam } from "./ui/border-beam";
 import { DotPattern } from "./ui/dot-pattern";
 import { Logo } from "./ui/logo";
 import { ShimmerButton } from "./ui/shimmer-button";
+import { useDemo } from "./use-demo";
+import { studioLang, studioSeatOf } from "./studio-guard";
 import { type MafiaSession, useMafia } from "./use-mafia";
 
 const AVATAR_COLORS = ["bg-sky-400", "bg-fuchsia-400", "bg-emerald-400", "bg-amber-400", "bg-rose-400", "bg-indigo-400", "bg-lime-400", "bg-orange-400"];
@@ -40,6 +42,9 @@ function useLang(): [MafiaLang, (lang: MafiaLang) => void] {
   useEffect(() => {
     // Выбор пользователя сильнее всего (старый ключ игры читаем, чтобы выбор не пропал),
     // иначе первый поддерживаемый язык из navigator.languages по порядку.
+    // Studio phone: the language of the studio page (?lang=), the same for all four phones.
+    const fromStudio = studioSeatOf() !== null ? studioLang() : null;
+    if (fromStudio) return setLang(fromStudio);
     const saved = localStorage.getItem(LANG_KEY) ?? localStorage.getItem("tgb:lang");
     const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
     const preferred = languages.map((l) => String(l).toLowerCase().split("-")[0]).find((l) => l === "ru" || l === "en");
@@ -51,6 +56,7 @@ function useLang(): [MafiaLang, (lang: MafiaLang) => void] {
 export function MafiaApp() {
   const session = useMafia();
   const [lang, setLang] = useLang();
+  useDemo(session, lang);
   const t = mafiaText[lang];
   const night = session.game?.phase === "night";
   // Партия идёт: на телефоне всё игровое на одном экране без прокрутки страницы.
