@@ -73,18 +73,28 @@ test("chat lines are short and never say the speaker is a bot", () => {
 
 test("demo names are known names for declension", () => {
   assert.equal(declineName("Анна", "acc"), "Анну");
-  assert.equal(declineName("Дима", "gen"), "Димы");
-  assert.equal(declineName("Лена", "dat"), "Лене");
+  assert.equal(declineName("Дмитрий", "gen"), "Дмитрия");
+  assert.equal(declineName("Елена", "dat"), "Елене");
   assert.equal(declineName("Глеб", "gen"), "Глеба");
   assert.equal(NAMES.ru.length, 4);
+  for (const name of [...NAMES.ru, "Игорь", "Марина", "Олег", "Ольга"]) assert.notEqual(declineName(name, "gen"), null, name);
+});
+
+test("demo names are written in the interface language", () => {
+  for (const name of NAMES.ru) assert.match(name, /^[А-ЯЁ][а-яё]+$/);
+  for (const name of NAMES.en) assert.match(name, /^[A-Z][a-z]+$/);
+  for (const seat of [1, 2, 3, 4]) {
+    assert.match(seatName("ru", seat, NAMES.ru[seat - 1]), /^[А-ЯЁ]/);
+    assert.match(seatName("en", seat, NAMES.en[seat - 1]), /^[A-Z][a-z]+$/);
+  }
 });
 
 test("the default name of a phone never repeats the first player's name", () => {
-  assert.equal(seatName("ru", 2), "Дима");
+  assert.equal(seatName("ru", 2), "Дмитрий");
   assert.equal(seatName("ru", 4), "Глеб");
   assert.notEqual(seatName("ru", 4, "глеб"), "Глеб");
-  assert.notEqual(seatName("ru", 2, "Дима "), "Дима");
-  assert.equal(seatName("en", 3, "Anna"), "Lena");
-  const names = [2, 3, 4].map((seat) => seatName("ru", seat, "Лена"));
-  assert.equal(new Set([...names, "Лена"].map((n) => n.toLowerCase())).size, 4);
+  assert.notEqual(seatName("ru", 2, "Дмитрий "), "Дмитрий");
+  assert.equal(seatName("en", 3, "Emma"), "Olivia");
+  const names = [2, 3, 4].map((seat) => seatName("ru", seat, "Елена"));
+  assert.equal(new Set([...names, "Елена"].map((n) => n.toLowerCase())).size, 4);
 });

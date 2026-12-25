@@ -93,7 +93,9 @@ export function useDemo(session: MafiaSession, lang: Lang): { seat: number | nul
     // «Start» by hand: phone 1 is the visitor (types their own name), phones 2-4 get the same defaults.
     // `first` in the address: the studio passes the name of the first player, no default repeats it.
     const first = new URLSearchParams(location.search).get("first") ?? "";
-    const name = mode === "auto" ? seatName(lang, seat) : savedName || seatName(lang, seat, first);
+    // Phones 2-4 always take the default of the current language: a name saved on that phone
+    // earlier may be in the other language. Only phone 1 (the visitor) keeps a saved name.
+    const name = mode === "auto" ? seatName(lang, seat) : (seat === 1 && savedName) || seatName(lang, seat, first);
     if (seat > 1 && code.length === 4) {
       if (typed.current || tried.current === code) return;
       const timer = setTimeout(() => {
