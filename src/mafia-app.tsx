@@ -348,7 +348,7 @@ function MyRole({ seat, game, t }: { seat: Seat | undefined; game: GameState; t:
   const partners = role === "mafia" ? alive(game).filter((s) => s.role === "mafia" && s.id !== seat.id) : [];
   return (
     <button onClick={() => setOpen(!open)} className="block w-full text-left [perspective:1200px]" aria-label={t.tapToReveal}>
-      <motion.div animate={{ rotateY: open ? 180 : 0 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className="relative h-40 [transform-style:preserve-3d]">
+      <motion.div animate={{ rotateY: open ? 180 : 0 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className="relative h-56 [transform-style:preserve-3d] sm:h-40">
         {/* рубашка */}
         <div className="absolute inset-0 flex items-center gap-5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-950 px-6 [backface-visibility:hidden]">
           <CardBackArt size={104} className="shrink-0 -rotate-6 drop-shadow-[0_10px_30px_rgba(99,102,241,0.35)]" />
@@ -358,9 +358,9 @@ function MyRole({ seat, game, t }: { seat: Seat | undefined; game: GameState; t:
           </div>
         </div>
         {/* лицо карты */}
-        <div className={cn("absolute inset-0 flex items-center gap-6 overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br px-6 [backface-visibility:hidden] [transform:rotateY(180deg)]", style.gradient)}>
+        <div className={cn("absolute inset-0 flex items-center gap-4 overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br px-4 [backface-visibility:hidden] [transform:rotateY(180deg)] sm:gap-6 sm:px-6", style.gradient)}>
           <RoleWatermark role={role} size={220} opacity={0.14} className="-right-8 -bottom-14 rotate-[-14deg]" />
-          <div className="relative grid size-28 shrink-0 place-items-center">
+          <div className="relative grid size-24 shrink-0 place-items-center sm:size-28">
             <span className={cn("absolute inset-2 rounded-full blur-2xl", style.glow)} />
             <span className="absolute inset-0 rounded-full border border-white/20 bg-black/15" />
             <RoleArt role={role} size={84} className="relative drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]" />
