@@ -68,6 +68,7 @@ const en = {
     citizen: "The town sleeps. Wait for the morning.",
     done: "Your choice is made. Waiting for the others…",
     confirm: { kill: "Kill {name}?", save: "Save {name}?", check: "Check {name}?", vote: "Vote against {name}?" },
+    saveFinal: "The choice is final: you can't change it tonight.",
     kill: "Kill",
     save: "Save",
     check: "Check",
@@ -87,7 +88,7 @@ const en = {
     send: "Send",
     narrator: "Narrator",
   },
-  over: { town: "The town wins!", mafia: "The mafia wins!", again: "Play again", toLobby: "Back to lobby", roles: "Everyone's cards", waitHost: "The host decides whether to play again" },
+  over: { town: "The town wins!", mafia: "The mafia wins!", again: "Play again", toLobby: "Back to lobby", roles: "Who was who", colPlayer: "Player", colRole: "Role", colStatus: "Status", alive: "Survived", night: "Night {n}", vote: "Vote {n}", left: "Left", waitHost: "The host decides whether to play again" },
   events: {
     game_started: "The game begins: {players} players, {mafia} mafia among them. Look at your card.",
     night_falls: "Night {round}. The town falls asleep. The mafia wakes up.",
@@ -170,6 +171,7 @@ const ru: MafiaText = {
     citizen: "Город спит. Дождись утра.",
     done: "Выбор сделан. Ждём остальных…",
     confirm: { kill: "Убить {name}?", save: "Спасти {name}?", check: "Проверить {name}?", vote: "Голос против {name}?" },
+    saveFinal: "Выбор окончательный: этой ночью его не изменить.",
     kill: "Убить",
     save: "Спасти",
     check: "Проверить",
@@ -189,7 +191,7 @@ const ru: MafiaText = {
     send: "Отправить",
     narrator: "Ведущий",
   },
-  over: { town: "Победил город!", mafia: "Победила мафия!", again: "Сыграть ещё", toLobby: "В лобби", roles: "Карты игроков", waitHost: "Хост решает, играть ли снова" },
+  over: { town: "Победил город!", mafia: "Победила мафия!", again: "Сыграть ещё", toLobby: "В лобби", roles: "Кто кем был", colPlayer: "Игрок", colRole: "Роль", colStatus: "Итог", alive: "Дожил", night: "Ночь {n}", vote: "Голосование {n}", left: "Вышел", waitHost: "Хост решает, играть ли снова" },
   events: {
     game_started: "Игра началась: {players} игроков, среди них {mafia} мафии. Посмотри свою карту.",
     night_falls: "Ночь {round}. Город засыпает. Просыпается мафия.",

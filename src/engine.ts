@@ -32,6 +32,8 @@ export interface Seat {
   alive: boolean;
   /** Left the room during the game: counts as dead. */
   left?: boolean;
+  /** How and when the player went out: night N, vote N or left the room. Set once, never changed. */
+  out?: { how: "night" | "vote" | "left"; round: number };
 }
 
 export interface ChatMessage {
@@ -163,7 +165,8 @@ export function nightTargets(s: GameState, playerId: string): Seat[] {
   if (s.phase !== "night" || !me?.alive) return [];
   const others = alive(s);
   if (me.role === "mafia") return others.filter((seat) => seat.role !== "mafia");
-  if (me.role === "doctor") return others.filter((seat) => seat.id !== s.night.lastHeal); // no same patient twice in a row
+  // The doctor cannot change their mind: once they have chosen, there is nothing left to choose.
+  if (me.role === "doctor") return s.night.heal !== null ? [] : others.filter((seat) => seat.id !== s.night.lastHeal); // no same patient twice in a row
   if (me.role === "detective") return others.filter((seat) => seat.id !== me.id && !(seat.id in s.checks));
   return [];
 }
@@ -172,6 +175,23 @@ export function voteCounts(s: GameState): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const target of Object.values(s.votes)) if (target) counts[target] = (counts[target] ?? 0) + 1;
   return counts;
+}
+
+/** One row of the «who was who» table at the end of the game. */
+export interface RevealRow {
+  id: string;
+  name: string;
+  role: Role;
+  alive: boolean;
+  out: Seat["out"] | null;
+}
+
+/** Everyone who played, in seating order, with the role and how they went out. */
+export function revealRows(s: GameState): RevealRow[] {
+  return s.order
+    .map((id) => s.seats[id])
+    .filter((seat): seat is Seat & { role: Role } => !!seat && seat.role !== null)
+    .map((seat) => ({ id: seat.id, name: seat.name, role: seat.role, alive: seat.alive, out: seat.alive ? null : (seat.out ?? { how: "left", round: s.round }) }));
 }
 
 // ---------- membership (from TGB room players) ----------
@@ -194,7 +214,7 @@ export function syncPlayers(s: GameState, players: { id: string; name: string }[
   for (const id of s.order) {
     const seat = next.seats[id];
     if (seat.alive && !present.has(id)) {
-      next = { ...next, seats: { ...next.seats, [id]: { ...seat, alive: false, left: true } } };
+      next = { ...next, seats: { ...next.seats, [id]: { ...seat, alive: false, left: true, out: { how: "left", round: next.round } } } };
       next = say(next, "town", "player_left", { name: seat.name }, now);
     }
   }
@@ -320,7 +340,7 @@ function endNight(s: GameState, now: number): GameState {
   let next: GameState = s;
   if (victim && victim !== s.night.heal) {
     const seat = s.seats[victim];
-    next = { ...next, seats: { ...next.seats, [victim]: { ...seat, alive: false } } };
+    next = { ...next, seats: { ...next.seats, [victim]: { ...seat, alive: false, out: { how: "night", round: s.round } } } };
     next = say(next, "town", "killed_at_night", { name: seat.name, role: seat.role ?? "citizen" }, now);
   } else {
     next = say(next, "town", "nobody_killed", {}, now);
@@ -343,7 +363,7 @@ function endVote(s: GameState, now: number): GameState {
   let next: GameState = s;
   if (top > 0 && leaders.length === 1) {
     const seat = s.seats[leaders[0]];
-    next = { ...next, seats: { ...next.seats, [seat.id]: { ...seat, alive: false } } };
+    next = { ...next, seats: { ...next.seats, [seat.id]: { ...seat, alive: false, out: { how: "vote", round: s.round } } } };
     next = say(next, "town", "voted_out", { name: seat.name, role: seat.role ?? "citizen", votes: String(top) }, now);
   } else {
     next = say(next, "town", "vote_tie", {}, now);

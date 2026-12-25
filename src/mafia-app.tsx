@@ -13,6 +13,7 @@ import {
   alive,
   mafiaCountFor,
   nightTargets,
+  revealRows,
   readableChannels,
   voteCounts,
   writableChannel,
@@ -371,7 +372,7 @@ function Table({ session, t, chatOpen, setChatOpen }: { session: MafiaSession; t
           <PhaseBar game={game} offset={session.clockOffset} t={t} hint={hint} chosen={chosenName ? fill(t.chosen, { name: chosenName }) : null} />
           {over ? <GameOver session={session} t={t} /> : <MyRole seat={mySeat} game={game} t={t} />}
         </div>
-        <Players session={session} t={t} nightDone={nightDone} />
+        {over ? <RevealTable game={game} t={t} /> : <Players session={session} t={t} nightDone={nightDone} />}
       </div>
       <Chat session={session} t={t} open={chatOpen} onClose={() => setChatOpen(false)} />
     </div>
@@ -568,6 +569,7 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
               <p className="mb-4 text-center text-xl font-semibold text-white [overflow-wrap:anywhere]">
                 {confirmText(t, pending.kind === "vote" ? "vote" : mySeat?.role === "mafia" ? "kill" : mySeat?.role === "doctor" ? "save" : "check", pendingSeat.name)}
               </p>
+              {pending.kind === "night" && mySeat?.role === "doctor" && <p className="-mt-2 mb-4 text-center text-sm text-neutral-300">{t.action.saveFinal}</p>}
               <div className="grid grid-cols-2 gap-3">
                 <button onClick={() => setPending(null)} className="min-h-14 rounded-xl border border-white/15 text-base text-white">{t.cancel}</button>
                 <button onClick={confirm} className={cn("min-h-14 rounded-xl text-base font-semibold text-white", pending.kind === "night" && mySeat?.role === "mafia" ? "bg-rose-500" : "bg-indigo-500")}>{t.confirm}</button>
@@ -576,6 +578,35 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
           </>
         )}
       </AnimatePresence>
+    </section>
+  );
+}
+
+/** «Кто кем был»: все игроки с ролью и тем, как и когда они выбыли. */
+export function RevealTable({ game, t }: { game: GameState; t: MafiaText }) {
+  const status = (row: ReturnType<typeof revealRows>[number]) =>
+    !row.out ? t.over.alive : row.out.how === "left" ? t.over.left : fill(row.out.how === "night" ? t.over.night : t.over.vote, { n: String(row.out.round) });
+  return (
+    <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-3 backdrop-blur sm:p-5">
+      <h3 className="mb-3 text-base font-semibold text-white">{t.over.roles}</h3>
+      <table className="w-full table-fixed border-collapse text-left text-sm">
+        <thead>
+          <tr className="text-neutral-400">
+            <th className="w-[33%] pb-2 pr-2 font-normal">{t.over.colPlayer}</th>
+            <th className="w-[37%] pb-2 pr-2 font-normal">{t.over.colRole}</th>
+            <th className="pb-2 font-normal">{t.over.colStatus}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {revealRows(game).map((row) => (
+            <tr key={row.id} className="border-t border-white/10 align-top">
+              <td className={cn("py-2 pr-2 font-medium [overflow-wrap:anywhere]", row.alive ? "text-white" : "text-neutral-300")}>{row.name}</td>
+              <td className="py-2 pr-2 text-neutral-200"><span className="inline-flex items-start gap-1.5"><RoleArt role={row.role} size={18} className="mt-0.5 shrink-0" /><span className="[overflow-wrap:break-word]">{t.role[row.role].name}</span></span></td>
+              <td className={cn("py-2 [overflow-wrap:break-word]", row.alive ? "text-emerald-300" : "text-neutral-400")}>{status(row)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }

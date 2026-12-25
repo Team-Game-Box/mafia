@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyMergePatch, createMergePatch } from "@team-game-box/sdk";
-import { type GameState, alive, aliveWith, apply, newGame, nightTargets, readableChannels, syncPlayers, tick, writableChannel } from "./engine.ts";
+import { type GameState, alive, aliveWith, apply, newGame, nightTargets, readableChannels, revealRows, syncPlayers, tick, writableChannel } from "./engine.ts";
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
 const HOST = "p0";
@@ -145,4 +145,36 @@ test("host can end a game in progress; others cannot", () => {
   assert.equal(back.phase, "lobby");
   assert.deepEqual(back.order, s.order);
   assert.ok(Object.values(back.seats).every((seat) => seat.alive && !seat.role));
+});
+
+test("doctor cannot change the choice once made", () => {
+  let s = started(6);
+  const [doctor] = byRole(s, "doctor");
+  const [first, second] = alive(s).filter((seat) => seat.id !== doctor.id);
+  s = apply(s, doctor.id, { type: "night", target: first.id }, false, 1);
+  assert.equal(s.night.heal, first.id);
+  assert.deepEqual(nightTargets(s, doctor.id), []);
+  const after = apply(s, doctor.id, { type: "night", target: second.id }, false, 2);
+  assert.equal(after.night.heal, first.id);
+});
+
+test("who was who: roles, how and when each player went out", () => {
+  let s = started(6);
+  const [mafia] = byRole(s, "mafia");
+  const [doctor] = byRole(s, "doctor");
+  const victim = byRole(s, "citizen")[0];
+  s = apply(s, mafia.id, { type: "night", target: victim.id }, false, 1);
+  s = apply(s, doctor.id, { type: "night", target: doctor.id }, false, 1);
+  s = tick(s, s.deadline!); // night ends: victim is killed in night 1
+  assert.deepEqual(s.seats[victim.id].out, { how: "night", round: 1 });
+  s = tick(s, s.deadline!); // vote begins
+  const voted = byRole(s, "citizen")[1];
+  for (const seat of alive(s)) s = apply(s, seat.id, { type: "vote", target: voted.id }, false, 5);
+  assert.deepEqual(s.seats[voted.id].out, { how: "vote", round: 1 });
+  const rows = revealRows(s);
+  assert.equal(rows.length, 6);
+  assert.deepEqual(rows.map((r) => r.id), s.order);
+  assert.equal(rows.find((r) => r.id === victim.id)!.out!.how, "night");
+  assert.equal(rows.find((r) => r.id === mafia.id)!.out, null);
+  assert.equal(rows.find((r) => r.id === mafia.id)!.role, "mafia");
 });
