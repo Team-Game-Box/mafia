@@ -59,7 +59,7 @@ export function MafiaApp() {
   const unread = useUnread(session, chatOpen);
 
   return (
-    <div className={cn("relative min-h-dvh overflow-hidden transition-colors duration-1000", inGame && "max-lg:flex max-lg:h-dvh max-lg:flex-col", night ? "bg-[#05060f]" : "bg-black")}>
+    <div className={cn("relative min-h-dvh overflow-hidden transition-colors duration-1000", inGame && "max-lg:flex max-lg:h-dvh max-lg:flex-col", !session.room && "flex h-dvh flex-col", night ? "bg-[#05060f]" : "bg-black")}>
       <Backdrop night={night} />
       <header className="relative z-10 border-b border-white/10 bg-black/40 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
         <div className="mx-auto flex h-14 short:h-12 max-w-6xl items-center gap-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:gap-3">
@@ -95,7 +95,7 @@ export function MafiaApp() {
         </div>
       </header>
       {!session.online && <div className="relative z-10 bg-amber-500/15 py-1.5 text-center text-sm text-amber-300">{t.reconnecting}</div>}
-      <main className={cn("relative z-10 mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-6", inGame ? "max-lg:flex max-lg:min-h-0 max-lg:flex-1 max-lg:flex-col lg:pb-6" : "pb-[max(1.5rem,env(safe-area-inset-bottom))]")}>
+      <main className={cn("relative z-10 mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-6", !session.room && "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [container:start/size]", inGame ? "max-lg:flex max-lg:min-h-0 max-lg:flex-1 max-lg:flex-col lg:pb-6" : "pb-[max(1.5rem,env(safe-area-inset-bottom))]")}>
         <Screen session={session} t={t} chatOpen={chatOpen} setChatOpen={setChatOpen} />
       </main>
     </div>
@@ -145,32 +145,32 @@ function StartScreen({ session, t }: { session: MafiaSession; t: MafiaText }) {
     setBusy(false);
   };
   return (
-    <div className="mx-auto grid max-w-4xl items-center gap-6 py-2 sm:gap-10 sm:py-10 md:grid-cols-2">
+    <div className="my-auto grid w-full max-w-4xl items-center gap-5 self-center landscape:grid-cols-2 md:grid-cols-2 sm:gap-10 tight:gap-3 landscape:tight:gap-6">
       <div>
-        <div className="hidden [@media(min-height:700px)]:block"><CardFan /></div>
-        <h1 className="bg-gradient-to-b from-white to-neutral-400 bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl">{t.title}</h1>
-        <p className="mt-4 text-lg text-neutral-400">{t.tagline}</p>
-        <a href={t.tgbUrl} target="_blank" rel="noopener" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm text-neutral-400 hover:text-white">
+        <div className="hidden roomy:block landscape:roomy:hidden landscape:tall:block"><CardFan /></div>
+        <h1 className="bg-gradient-to-b from-white to-neutral-400 bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl tight:text-3xl portrait:cramped:text-2xl">{t.title}</h1>
+        <p className="mt-3 text-lg text-neutral-400 tight:mt-1 tight:text-base portrait:cramped:hidden">{t.tagline}</p>
+        <a href={t.tgbUrl} target="_blank" rel="noopener" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-neutral-400 hover:text-white tight:hidden">
           <Logo size={16} /> {t.madeWith}
         </a>
       </div>
       <form
         onSubmit={(event) => event.preventDefault()}
-        className="relative overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/80 p-4 backdrop-blur sm:p-6"
+        className="relative overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/80 p-4 backdrop-blur sm:p-6 tight:p-3"
       >
         <RoleWatermark role="mafia" size={240} opacity={0.05} className="-right-16 -top-12 rotate-12" />
-        <label className="mb-1.5 block text-sm text-neutral-400" htmlFor="name">{t.name}</label>
+        <label className="mb-1.5 tight:mb-1 block text-sm text-neutral-400" htmlFor="name">{t.name}</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="nickname"
-          className="mb-4 min-h-12 w-full rounded-lg border border-white/10 bg-black px-3 py-2.5 text-base text-white outline-none focus:border-indigo-400" />
-        <ShimmerButton type="button" disabled={busy || !name.trim()} onClick={() => run(() => session.create(name))} className="min-h-12 w-full py-3 text-base font-medium" background="rgba(10,10,10,1)" shimmerColor="#fda4af">
+          className="mb-4 tight:mb-2 min-h-12 tight:min-h-11 w-full rounded-lg border border-white/10 bg-black px-3 py-2.5 text-base text-white outline-none focus:border-indigo-400" />
+        <ShimmerButton type="button" disabled={busy || !name.trim()} onClick={() => run(() => session.create(name))} className="min-h-12 tight:min-h-11 w-full py-3 tight:py-2 text-base font-medium" background="rgba(10,10,10,1)" shimmerColor="#fda4af">
           {t.create}
         </ShimmerButton>
-        <div className="my-5 flex items-center gap-3 text-xs text-neutral-500"><span className="h-px flex-1 bg-white/10" />{t.code}<span className="h-px flex-1 bg-white/10" /></div>
+        <div className="my-5 tight:my-2 flex items-center gap-3 text-xs text-neutral-500"><span className="h-px flex-1 bg-white/10" />{t.code}<span className="h-px flex-1 bg-white/10" /></div>
         <div className="flex gap-2">
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))} placeholder="KQZT" aria-label={t.code}
-            className="min-h-12 w-full min-w-0 rounded-lg border border-white/10 bg-black px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-white outline-none focus:border-indigo-400" />
+            className="min-h-12 tight:min-h-11 w-full min-w-0 rounded-lg border border-white/10 bg-black px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-white outline-none focus:border-indigo-400" />
           <button type="button" disabled={busy || code.length !== 4 || !name.trim()} onClick={() => run(() => session.join(code, name))}
-            className="min-h-12 shrink-0 rounded-lg border border-white/15 px-5 text-base font-medium text-white transition hover:bg-white/5 disabled:opacity-40">{t.join}</button>
+            className="min-h-12 tight:min-h-11 shrink-0 rounded-lg border border-white/15 px-5 text-base font-medium text-white transition hover:bg-white/5 disabled:opacity-40">{t.join}</button>
         </div>
         {session.error && <p className="mt-4 text-sm text-rose-400">{t.errors[session.error as keyof MafiaText["errors"]] ?? t.errors.generic}</p>}
         <BorderBeam size={100} duration={10} colorFrom="#f43f5e" colorTo="#6366f1" />

@@ -1,5 +1,10 @@
 @import "tailwindcss" source("../");
 @import "./fonts/fonts.css";
+/* Высота доступной области экрана входа (контейнер "start"), а не окна браузера: так же ведёт себя и фрейм студии. */
+@custom-variant tight (@container start (max-height: 520px));
+@custom-variant cramped (@container start (max-height: 360px));
+@custom-variant roomy (@container start (min-height: 700px));
+@custom-variant tall (@container start (min-height: 460px));
 @custom-variant short (@media (max-height: 500px) and (orientation: landscape));
 
 /* Игра всегда тёмная. Цвета, скругления и анимации — те же, что были на сайте TGB. */
