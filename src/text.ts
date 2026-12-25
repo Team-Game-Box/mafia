@@ -1,7 +1,15 @@
 // Mafia texts in English and Russian. The Russian version must have the same shape.
+import { type Gender, genderOf, isDeclinable, plural, refer } from "./declension.ts";
 import type { ChatMessage, Phase, Role } from "./engine";
 
+export type MafiaLang = "en" | "ru";
+
+/** Words that agree with the gender of the player they are about. English has one form. */
+type Gendered = Record<Gender, string>;
+const same = (word: string): Gendered => ({ m: word, f: word, u: word });
+
 const en = {
+  lang: "en" as MafiaLang,
   title: "Mafia",
   madeWith: "Made on Team Game Box",
   tgbUrl: "https://tgb.kovalev.app/",
@@ -20,8 +28,7 @@ const en = {
   endGameConfirm: "End the game for everyone and go back to the lobby?",
   host: "host",
   you: "you",
-  away: "away",
-  dead: "out",
+  gendered: { dead: same("out"), away: same("away"), ready: same("Ready to vote"), deadNight: same("You are out. Watch the night with the other ghosts.") },
   lobby: {
     title: "Waiting for players",
     hint: "Share the code or the link. You need at least {min} players.",
@@ -59,14 +66,13 @@ const en = {
     doctor: "Choose who to save",
     detective: "Choose who to check",
     citizen: "The town sleeps. Wait for the morning.",
-    deadNight: "You are out. Watch the night with the other ghosts.",
     done: "Your choice is made. Waiting for the others…",
+    confirm: { kill: "Kill {name}?", save: "Save {name}?", check: "Check {name}?", vote: "Vote against {name}?" },
     kill: "Kill",
     save: "Save",
     check: "Check",
     vote: "Vote",
     skip: "Skip vote",
-    ready: "Ready to vote",
     readyDone: "Waiting for others to be ready…",
     isMafia: "mafia",
     notMafia: "not mafia",
@@ -100,6 +106,7 @@ const en = {
 export type MafiaText = typeof en;
 
 const ru: MafiaText = {
+  lang: "ru",
   title: "Мафия",
   madeWith: "Сделано на Team Game Box",
   tgbUrl: "https://tgb.kovalev.app/ru/",
@@ -118,8 +125,12 @@ const ru: MafiaText = {
   endGameConfirm: "Закончить игру для всех и вернуться в лобби?",
   host: "хост",
   you: "ты",
-  away: "отошёл",
-  dead: "выбыл",
+  gendered: {
+    dead: { m: "выбыл", f: "выбыла", u: "выбыл(а)" },
+    away: { m: "отошёл", f: "отошла", u: "отошёл(ла)" },
+    ready: { m: "Готов голосовать", f: "Готова голосовать", u: "Готов(а) голосовать" },
+    deadNight: { m: "Ты выбыл. Наблюдай за ночью вместе с другими призраками.", f: "Ты выбыла. Наблюдай за ночью вместе с другими призраками.", u: "Ты выбыл(а). Наблюдай за ночью вместе с другими призраками." },
+  },
   lobby: {
     title: "Ждём игроков",
     hint: "Отправь код или ссылку. Нужно минимум {min} игрока.",
@@ -157,14 +168,13 @@ const ru: MafiaText = {
     doctor: "Выбери, кого спасти",
     detective: "Выбери, кого проверить",
     citizen: "Город спит. Дождись утра.",
-    deadNight: "Ты выбыл. Наблюдай за ночью вместе с другими призраками.",
     done: "Выбор сделан. Ждём остальных…",
+    confirm: { kill: "Убить {name}?", save: "Спасти {name}?", check: "Проверить {name}?", vote: "Голос против {name}?" },
     kill: "Убить",
     save: "Спасти",
     check: "Проверить",
     vote: "Против",
     skip: "Воздержаться",
-    ready: "Готов голосовать",
     readyDone: "Ждём, пока все будут готовы…",
     isMafia: "мафия",
     notMafia: "не мафия",
@@ -195,7 +205,6 @@ const ru: MafiaText = {
   errors: { room_not_found: "Комната не найдена", room_full: "В комнате нет мест", kicked: "Тебя убрали из этой комнаты", network: "Сервер не отвечает", generic: "Что-то пошло не так" },
 };
 
-export type MafiaLang = "en" | "ru";
 export const mafiaText: Record<MafiaLang, MafiaText> = { en, ru };
 
 /** "{name} was …" → text with parameters. */
@@ -203,11 +212,56 @@ export function fill(template: string, params: Record<string, string> = {}): str
   return template.replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? "");
 }
 
+/** Short pronoun-free sentence about the role, agreeing with the gender: «Она была мафией.» */
+const ROLE_INS: Record<Role, string> = { mafia: "мафией", detective: "комиссаром", doctor: "доктором", citizen: "мирным жителем" };
+const roleSentence = (t: MafiaText, role: Role, gender: Gender): string =>
+  gender === "m" ? `Он был ${ROLE_INS[role]}.` : gender === "f" ? `Она была ${ROLE_INS[role]}.` : `Карта: ${t.role[role].name.toLowerCase()}.`;
+
+/** Text for a confirmation sheet: «Убить Анну?», «Голос против Димы?». */
+export function confirmText(t: MafiaText, kind: "kill" | "save" | "check" | "vote", name: string): string {
+  const shown = t.lang === "ru" ? refer(name, kind === "vote" ? "gen" : "acc") : name;
+  return fill(t.action.confirm[kind], { name: shown });
+}
+
+/** Russian narrator sentences that mention a player. Names go into the right case; gender comes from the name. */
+function russianEvent(t: MafiaText, code: string, p: Record<string, string>): string | null {
+  const name = p.name ?? "";
+  const gender = genderOf(name);
+  const role = (p.role as Role) in ROLE_INS ? (p.role as Role) : "citizen";
+  switch (code) {
+    case "killed_at_night":
+      return `Утро. Этой ночью убили ${refer(name, "acc")}. ${roleSentence(t, role, gender)}`;
+    case "voted_out": {
+      const n = Number(p.votes);
+      return `Город изгнал ${refer(name, "acc")}: ${n} ${plural(n, "голос", "голоса", "голосов")}. ${roleSentence(t, role, gender)}`;
+    }
+    case "player_left":
+      if (!isDeclinable(name)) return `Игрок «${name.trim()}» покинул игру.`; // «игрок» is masculine
+      if (gender === "m") return `${name.trim()} покинул игру.`;
+      if (gender === "f") return `${name.trim()} покинула игру.`;
+      // Саша, Женя: the verb would have to guess, so say it without one.
+      return `${refer(name, "gen")} больше нет в игре.`;
+    case "game_started":
+      return `Игра началась: игроков — ${p.players}, мафии — ${p.mafia}. Посмотри свою карту.`;
+    default:
+      return null;
+  }
+}
+
 /** Narrator message text in the chosen language. */
 export function eventText(t: MafiaText, message: ChatMessage): string {
   const template = t.events[message.text as keyof MafiaText["events"]];
   if (!template) return message.text;
   const params = { ...(message.params ?? {}) };
+  if (t.lang === "ru") {
+    const text = russianEvent(t, message.text, params);
+    if (text) return text;
+  }
   if (params.role) params.role = t.role[params.role as Role]?.name ?? params.role;
   return fill(template, params);
+}
+
+/** A word about the player that agrees with their gender (выбыл / выбыла). */
+export function gendered(t: MafiaText, key: keyof MafiaText["gendered"], name: string | undefined): string {
+  return t.gendered[key][name ? genderOf(name) : "u"];
 }

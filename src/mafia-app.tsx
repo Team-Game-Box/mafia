@@ -18,7 +18,7 @@ import {
   writableChannel,
 } from "./engine";
 import { CardBackArt, DetectiveArt, MafiaWinArt, RoleArt, RoleWatermark, TownWinArt } from "./art";
-import { type MafiaLang, type MafiaText, eventText, fill, mafiaText } from "./text";
+import { type MafiaLang, type MafiaText, confirmText, eventText, fill, gendered, mafiaText } from "./text";
 import { BorderBeam } from "./ui/border-beam";
 import { DotPattern } from "./ui/dot-pattern";
 import { Logo } from "./ui/logo";
@@ -347,7 +347,7 @@ function Table({ session, t, chatOpen, setChatOpen }: { session: MafiaSession; t
     : game.phase === "vote" ? game.votes[me] || null : null;
   let hint = "";
   if (night) {
-    if (!mySeat?.alive) hint = t.action.deadNight;
+    if (!mySeat?.alive) hint = gendered(t, "deadNight", mySeat?.name);
     else if (nightDone) hint = t.action.done;
     else hint = t.action[mySeat.role ?? "citizen"];
   } else if (game.phase === "vote" && mySeat?.alive) hint = t.action.vote + "?";
@@ -425,7 +425,7 @@ function MyRole({ seat, game, t }: { seat: Seat | undefined; game: GameState; t:
           <span className="block text-sm text-neutral-400">{t.yourRole}</span>
           <span className="block truncate text-base text-white">{t.tapToReveal}</span>
         </span>
-        {!seat.alive && <span className="text-sm text-neutral-400">· {t.dead}</span>}
+        {!seat.alive && <span className="text-sm text-neutral-400">· {gendered(t, "dead", seat.name)}</span>}
       </button>
     );
   }
@@ -438,7 +438,7 @@ function MyRole({ seat, game, t }: { seat: Seat | undefined; game: GameState; t:
         <RoleArt role={role} size={68} className="relative drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)]" />
       </div>
       <div className="relative min-w-0 flex-1">
-        <p className="text-2xl font-semibold tracking-tight text-white">{t.role[role].name}{!seat.alive && <span className="ml-2 text-sm font-normal text-white/70">· {t.dead}</span>}</p>
+        <p className="text-2xl font-semibold tracking-tight text-white">{t.role[role].name}{!seat.alive && <span className="ml-2 text-sm font-normal text-white/70">· {gendered(t, "dead", seat.name)}</span>}</p>
         <p className="mt-1 max-w-md text-sm leading-relaxed text-white/90">{t.role[role].text}</p>
         {partners.length > 0 && (
           <p className="mt-2 flex items-center gap-1.5 text-sm text-white/85"><Handshake className="size-4 shrink-0" /> <span className="[overflow-wrap:anywhere]">{partners.map((p) => p.name).join(", ")}</span></p>
@@ -542,7 +542,7 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
       </ul>
       {game.phase === "day" && mySeat?.alive && (
         <button disabled={!!game.ready[me]} onClick={() => session.send({ type: "ready" })} className={cn(stickyBottom, "mt-4 min-h-12 w-full rounded-lg border border-white/15 bg-neutral-900 py-3 text-base text-white shadow-lg shadow-black/50 transition hover:bg-neutral-800 disabled:opacity-70")}>
-          {game.ready[me] ? t.action.readyDone : `${t.action.ready} · ${Object.keys(game.ready).length}/${alive(game).length}`}
+          {game.ready[me] ? t.action.readyDone : `${gendered(t, "ready", mySeat?.name)} · ${Object.keys(game.ready).length}/${alive(game).length}`}
         </button>
       )}
       {game.phase === "vote" && mySeat?.alive && (
@@ -557,7 +557,7 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
             <motion.div key="sheet" role="dialog" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 30 }}
               className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-lg rounded-t-3xl border border-white/10 bg-neutral-950 px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <p className="mb-4 text-center text-xl font-semibold text-white [overflow-wrap:anywhere]">
-                {(pending.kind === "night" ? actionLabel : t.action.vote)}: {pendingSeat.name}?
+                {confirmText(t, pending.kind === "vote" ? "vote" : mySeat?.role === "mafia" ? "kill" : mySeat?.role === "doctor" ? "save" : "check", pendingSeat.name)}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <button onClick={() => setPending(null)} className="min-h-14 rounded-xl border border-white/15 text-base text-white">{t.cancel}</button>
@@ -680,7 +680,7 @@ function Badges({ seat, session, t }: { seat: Seat; session: MafiaSession; t: Ma
     <span className="mt-1 flex flex-wrap gap-1.5 empty:hidden">
       {seat.id === room.host && <span className="rounded-md bg-amber-400/15 px-2 py-0.5 text-xs text-amber-300">{t.host}</span>}
       {seat.id === room.me && <span className="rounded-md bg-indigo-400/15 px-2 py-0.5 text-xs text-indigo-300">{t.you}</span>}
-      {player && !player.online && <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-neutral-400">{t.away}</span>}
+      {player && !player.online && <span className="rounded-md bg-white/5 px-2 py-0.5 text-xs text-neutral-400">{gendered(t, "away", seat.name)}</span>}
     </span>
   );
 }
