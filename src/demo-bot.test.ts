@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { type GameState, apply, newGame, syncPlayers, tick } from "./engine.ts";
-import { type BotMemory, NAMES, chooseNight, chooseVote, decide, emptyMemory } from "./demo-bot.ts";
+import { type BotMemory, NAMES, chooseNight, chooseVote, decide, emptyMemory, seatName } from "./demo-bot.ts";
 import { declineName } from "./declension.ts";
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
@@ -77,4 +77,14 @@ test("demo names are known names for declension", () => {
   assert.equal(declineName("Лена", "dat"), "Лене");
   assert.equal(declineName("Глеб", "gen"), "Глеба");
   assert.equal(NAMES.ru.length, 4);
+});
+
+test("the default name of a phone never repeats the first player's name", () => {
+  assert.equal(seatName("ru", 2), "Дима");
+  assert.equal(seatName("ru", 4), "Глеб");
+  assert.notEqual(seatName("ru", 4, "глеб"), "Глеб");
+  assert.notEqual(seatName("ru", 2, "Дима "), "Дима");
+  assert.equal(seatName("en", 3, "Anna"), "Lena");
+  const names = [2, 3, 4].map((seat) => seatName("ru", seat, "Лена"));
+  assert.equal(new Set([...names, "Лена"].map((n) => n.toLowerCase())).size, 4);
 });

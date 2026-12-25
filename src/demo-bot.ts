@@ -31,7 +31,22 @@ export const NAMES: Record<DemoLang, string[]> = {
   en: ["Anna", "Dima", "Lena", "Gleb"],
 };
 
-export const seatName = (lang: DemoLang, seat: number): string => NAMES[lang][(seat - 1) % NAMES[lang].length];
+/** Spare names for a seat whose default name equals the first player's name (the visitor typed it on phone 1). */
+const SPARE: Record<DemoLang, string[]> = {
+  ru: ["Игорь", "Марина", "Олег", "Катя"],
+  en: ["Max", "Nina", "Oleg", "Kate"],
+};
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The default name of a phone. `avoid` is the first player's name: no phone gets the same one (not even the last). */
+export function seatName(lang: DemoLang, seat: number, avoid = ""): string {
+  const index = (seat - 1) % NAMES[lang].length;
+  const own = NAMES[lang][index];
+  if (!avoid || !same(own, avoid)) return own;
+  const spare = SPARE[lang].filter((name) => !same(name, avoid));
+  return spare[index % spare.length];
+}
 
 const DAY_LINES: Record<DemoLang, string[]> = {
   ru: ["Пока всё тихо.", "Кто-то ведёт себя странно.", "Я за мирных, честно.", "Давайте смотреть, кто молчит.", "Не торопимся, подумаем."],

@@ -89,7 +89,11 @@ export function useDemo(session: MafiaSession, lang: Lang): { seat: number | nul
   useEffect(() => {
     if (seat === null || status !== "start" || error) return;
     const code = (new URLSearchParams(location.search).get("room") ?? "").toUpperCase();
-    const name = savedName || seatName(lang, seat);
+    // Demo match: the same default names every time (a name saved earlier does not change them).
+    // «Start» by hand: phone 1 is the visitor (types their own name), phones 2-4 get the same defaults.
+    // `first` in the address: the studio passes the name of the first player, no default repeats it.
+    const first = new URLSearchParams(location.search).get("first") ?? "";
+    const name = mode === "auto" ? seatName(lang, seat) : savedName || seatName(lang, seat, first);
     if (seat > 1 && code.length === 4) {
       if (typed.current || tried.current === code) return;
       const timer = setTimeout(() => {
