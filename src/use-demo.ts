@@ -84,6 +84,18 @@ export function useDemo(session: MafiaSession, lang: Lang): { seat: number | nul
     return () => window.removeEventListener("message", onMessage);
   }, [seat]);
 
+  // The visitor left the studio page (closed the tab or went elsewhere on the site):
+  // the room phone 1 created is closed instead of hanging around for 30 minutes.
+  // The request is sent with `keepalive`, so it survives the page going away.
+  useEffect(() => {
+    if (seat !== 1) return;
+    const closeRoom = () => {
+      if (sessionRef.current.room?.isHost) void sessionRef.current.end();
+    };
+    window.addEventListener("pagehide", closeRoom);
+    return () => window.removeEventListener("pagehide", closeRoom);
+  }, [seat]);
+
   // Entering the room: seat 1 creates (only in a demo), the others join by the code in the address.
   const { status, savedName, error } = session;
   useEffect(() => {
