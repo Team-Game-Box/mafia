@@ -62,10 +62,12 @@ export function useMafia(): MafiaSession {
     joined.on("host", followHost);
     joined.on("message", (data, from) => host.current?.handle(from, data as unknown as Action));
     joined.on("connection", (connection) => {
-      setOnline(connection === "online");
+      // Only a lost connection shows the notice: "closed" is handled below and is not "reconnecting".
+      setOnline(connection !== "reconnecting");
       if (connection === "online") host.current?.resync();
     });
     joined.on("closed", () => {
+      setOnline(true);
       host.current?.stop();
       host.current = null;
       setRoom(null);

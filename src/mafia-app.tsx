@@ -100,7 +100,10 @@ export function MafiaApp() {
           </div>
         </div>
       </header>
-      {!session.online && <div className="relative z-10 bg-amber-500/15 py-1.5 text-center text-sm text-amber-300">{t.reconnecting}</div>}
+      {/* A floating notice, not a line in the page: the layout must not move when the connection drops. */}
+      <div role="status" aria-live="polite" className={cn("pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4 transition-opacity duration-200 top-[calc(env(safe-area-inset-top)+4rem)] short:top-[calc(env(safe-area-inset-top)+3.5rem)]", session.room && !session.online ? "opacity-100" : "opacity-0")}>
+        <span className="rounded-full bg-amber-400 px-3 py-1 text-sm font-medium text-black shadow-lg">{t.reconnecting}</span>
+      </div>
       <main className={cn("relative z-10 mx-auto w-full max-w-6xl pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pt-6", !session.room && "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [container:start/size]", inGame ? "max-lg:flex max-lg:min-h-0 max-lg:flex-1 max-lg:flex-col lg:pb-6" : "pb-[max(1.5rem,env(safe-area-inset-bottom))]")}>
         <Screen session={session} t={t} chatOpen={chatOpen} setChatOpen={setChatOpen} />
       </main>
