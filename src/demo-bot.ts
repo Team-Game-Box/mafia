@@ -26,19 +26,19 @@ export interface BotStep {
 }
 
 /**
- * Names the studio phones use in a demo and when the visitor plays alone: ordinary full first
- * names of the interface language, never nicknames and never a transliteration of the other
+ * Names the studio phones use in a demo and when the visitor plays alone: short everyday names
+ * of the interface language, as in the other demos; never a transliteration of the other
  * language. The Russian ones are all in the declension dictionary.
  */
 export const NAMES: Record<DemoLang, string[]> = {
-  ru: ["Анна", "Дмитрий", "Елена", "Глеб"],
-  en: ["Emma", "James", "Olivia", "Noah"],
+  ru: ["Аня", "Витя", "Лена", "Глеб"],
+  en: ["Amy", "Ben", "Lily", "Tom"],
 };
 
 /** Spare names for a seat whose default name equals the first player's name (the visitor typed it on phone 1). */
 const SPARE: Record<DemoLang, string[]> = {
-  ru: ["Игорь", "Марина", "Олег", "Ольга"],
-  en: ["Lucas", "Grace", "Henry", "Chloe"],
+  ru: ["Олег", "Маша", "Ваня", "Катя"],
+  en: ["Max", "Kate", "Sam", "Zoe"],
 };
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
