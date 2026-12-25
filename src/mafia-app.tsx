@@ -532,7 +532,7 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
                 className={cn("relative flex min-h-14 w-full items-center gap-2 px-3 py-2 text-left sm:gap-3 sm:px-4", actionable && "flex-wrap active:bg-white/10")}
               >
                 <Avatar seat={seat} index={i} />
-                <div className="min-w-[6rem] flex-1">
+                <div className="min-w-0 flex-1">
                   <p className={cn("text-sm font-medium leading-snug sm:text-base [overflow-wrap:anywhere]", seat.alive ? "text-white" : "text-neutral-400 line-through")}>{seat.name}</p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-sm text-neutral-300 empty:hidden">
                     {showRole && seat.role ? <span className="inline-flex items-center gap-1"><RoleArt role={seat.role} size={14} />{t.role[seat.role].name}</span> : ""}
