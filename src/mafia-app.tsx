@@ -93,7 +93,7 @@ export function MafiaApp() {
               </button>
             )}
             {session.room && (
-              <button onClick={session.leave} className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm text-neutral-300 hover:bg-white/5 hover:text-white">
+              <button onClick={session.leave} aria-label={t.leave} title={t.leave} className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-2 text-sm text-neutral-300 hover:bg-white/5 hover:text-white">
                 <LogOut className="size-4" /> <span className="hidden sm:inline">{t.leave}</span>
               </button>
             )}
