@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, ChevronDown, Copy, Flag, EyeOff, Handshake, X, LogOut, MessageCircle, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
+import { Check, ChevronDown, Copy, Flag, EyeOff, Handshake, X, LogOut, MessageCircle, Moon, Send, Skull, Sun, Users, Vote, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type Channel,
@@ -25,6 +25,7 @@ import { DotPattern } from "./ui/dot-pattern";
 import { Logo } from "./ui/logo";
 import { ShimmerButton } from "./ui/shimmer-button";
 import { useDemo } from "./use-demo";
+import { useTimerSound } from "./use-timer-sound";
 import { studioLang, studioSeatOf } from "./studio-guard";
 import { type MafiaSession, useMafia } from "./use-mafia";
 
@@ -58,6 +59,7 @@ export function MafiaApp() {
   const session = useMafia();
   const [lang, setLang] = useLang();
   useDemo(session, lang);
+  const [soundOn, setSoundOn] = useTimerSound(session.game, session.clockOffset);
   const t = mafiaText[lang];
   const night = session.game?.phase === "night";
   // Партия идёт: на телефоне всё игровое на одном экране без прокрутки страницы.
@@ -83,6 +85,9 @@ export function MafiaApp() {
                 {unread > 0 && <span className="absolute right-0.5 top-0.5 grid min-w-5 place-items-center rounded-full bg-rose-500 px-1 text-xs font-semibold text-white">{unread > 9 ? "9+" : unread}</span>}
               </button>
             )}
+            <button onClick={() => setSoundOn(!soundOn)} aria-label={soundOn ? t.soundOn : t.soundOff} aria-pressed={soundOn} title={soundOn ? t.soundOn : t.soundOff} className="flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-neutral-300 hover:bg-white/5 hover:text-white">
+              {soundOn ? <Volume2 className="size-5" /> : <VolumeX className="size-5" />}
+            </button>
             <button onClick={() => setLang(lang === "en" ? "ru" : "en")} aria-label="Language" className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md px-2 font-mono text-sm uppercase hover:bg-white/5">
               <span className={lang === "ru" ? "font-semibold text-white" : "text-neutral-500"}>RU</span>
               <span className="text-neutral-600">|</span>
@@ -577,7 +582,7 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
               <p className="mb-4 text-center text-xl font-semibold text-white [overflow-wrap:anywhere]">
                 {confirmText(t, pending.kind === "vote" ? "vote" : mySeat?.role === "mafia" ? "kill" : mySeat?.role === "doctor" ? "save" : "check", pendingSeat.name)}
               </p>
-              {pending.kind === "night" && mySeat?.role === "doctor" && <p className="-mt-2 mb-4 text-center text-sm text-neutral-300">{t.action.saveFinal}</p>}
+              {pending.kind === "night" && (mySeat?.role === "doctor" || mySeat?.role === "mafia") && <p className="-mt-2 mb-4 text-center text-sm text-neutral-300">{t.action.saveFinal}</p>}
               <div className="grid grid-cols-2 gap-3">
                 <button onClick={() => setPending(null)} className="min-h-14 rounded-xl border border-white/15 text-base text-white">{t.cancel}</button>
                 <button onClick={confirm} className={cn("min-h-14 rounded-xl text-base font-semibold text-white", pending.kind === "night" && mySeat?.role === "mafia" ? "bg-rose-500" : "bg-indigo-500")}>{t.confirm}</button>
