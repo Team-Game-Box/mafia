@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Copy, Flag, EyeOff, Handshake, X, LogOut, MessageCircle, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
+import { Check, ChevronDown, Copy, Flag, EyeOff, Handshake, X, LogOut, MessageCircle, Moon, Send, Skull, Sun, Users, Vote } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   type Channel,
@@ -198,6 +198,8 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
   const isHost = room.isHost;
   const settings = game.settings;
   const set = (patch: Partial<typeof settings>) => session.send({ type: "settings", settings: patch });
+  // On a phone the settings hide behind a button: most players never change them, and not in the first game.
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
@@ -248,8 +250,14 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
       </section>
 
       <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-4 backdrop-blur sm:p-6">
-        <h2 className="mb-4 font-semibold text-white">{t.lobby.settings}</h2>
-        <div className="space-y-4 text-sm">
+        <h2 className="font-semibold text-white lg:mb-4">
+          <button type="button" aria-expanded={settingsOpen} aria-controls="lobby-settings" onClick={() => setSettingsOpen((open) => !open)}
+            className="flex min-h-11 w-full items-center justify-between gap-2 text-left lg:pointer-events-none lg:min-h-0">
+            {t.lobby.settings}
+            <ChevronDown aria-hidden="true" className={cn("size-5 text-neutral-400 transition-transform lg:hidden", settingsOpen && "rotate-180")} />
+          </button>
+        </h2>
+        <div id="lobby-settings" className={cn("mt-4 space-y-4 text-sm lg:mt-0 lg:block", settingsOpen ? "block" : "hidden")}>
           <NumberField label={t.lobby.night} min={15} max={180} value={settings.nightSeconds} disabled={!isHost} onChange={(v) => set({ nightSeconds: v })} />
           <NumberField label={t.lobby.day} min={30} max={600} value={settings.daySeconds} disabled={!isHost} onChange={(v) => set({ daySeconds: v })} />
           <NumberField label={t.lobby.vote} min={15} max={120} value={settings.voteSeconds} disabled={!isHost} onChange={(v) => set({ voteSeconds: v })} />
