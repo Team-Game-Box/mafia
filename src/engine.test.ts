@@ -178,3 +178,19 @@ test("who was who: roles, how and when each player went out", () => {
   assert.equal(rows.find((r) => r.id === mafia.id)!.out, null);
   assert.equal(rows.find((r) => r.id === mafia.id)!.role, "mafia");
 });
+
+test("night: a mafioso cannot change the target; two mafiosi choose independently", () => {
+  let s = syncPlayers(newGame(), players(8), 0);
+  s = apply(s, HOST, { type: "settings", settings: { mafiaCount: 2 } }, true, 0);
+  s = apply(s, HOST, { type: "start" }, true, 0);
+  const [m1, m2] = byRole(s, "mafia");
+  const [a, b] = byRole(s, "citizen");
+  s = apply(s, m1.id, { type: "night", target: a.id }, false, 1);
+  assert.deepEqual(nightTargets(s, m1.id), [], "no choices left after the first one");
+  s = apply(s, m1.id, { type: "night", target: b.id }, false, 2);
+  assert.equal(s.night.kills[m1.id], a.id, "the first choice stands");
+  assert.ok(nightTargets(s, m2.id).length > 0, "the other mafioso can still choose");
+  s = apply(s, m2.id, { type: "night", target: b.id }, false, 3);
+  assert.equal(s.night.kills[m1.id], a.id);
+  assert.equal(s.night.kills[m2.id], b.id);
+});

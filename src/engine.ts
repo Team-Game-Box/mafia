@@ -164,8 +164,8 @@ export function nightTargets(s: GameState, playerId: string): Seat[] {
   const me = s.seats[playerId];
   if (s.phase !== "night" || !me?.alive) return [];
   const others = alive(s);
-  if (me.role === "mafia") return others.filter((seat) => seat.role !== "mafia");
-  // The doctor cannot change their mind: once they have chosen, there is nothing left to choose.
+  // Nobody at night can change their mind: once a mafioso (or the doctor) has chosen, there is nothing left to choose.
+  if (me.role === "mafia") return me.id in s.night.kills ? [] : others.filter((seat) => seat.role !== "mafia");
   if (me.role === "doctor") return s.night.heal !== null ? [] : others.filter((seat) => seat.id !== s.night.lastHeal); // no same patient twice in a row
   if (me.role === "detective") return others.filter((seat) => seat.id !== me.id && !(seat.id in s.checks));
   return [];
