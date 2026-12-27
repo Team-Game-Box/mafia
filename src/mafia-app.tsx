@@ -12,6 +12,7 @@ import {
   MIN_PLAYERS,
   alive,
   mafiaCountFor,
+  nightChoice,
   nightTargets,
   revealRows,
   readableChannels,
@@ -38,13 +39,12 @@ const ROLE_STYLE: Record<Role, { gradient: string; glow: string }> = {
 };
 const ROLE_ORDER: Role[] = ["mafia", "detective", "doctor", "citizen"];
 
-const LANG_KEY = "tgb-lang"; // тот же ключ, что у сайта (web/src/lib/lang-pref.ts)
+const LANG_KEY = "tgb-lang"; // same key as the TGB site, so the choice is shared
 function useLang(): [MafiaLang, (lang: MafiaLang) => void] {
   const [lang, setLang] = useState<MafiaLang>("en");
   useEffect(() => {
-    // Выбор пользователя сильнее всего (старый ключ игры читаем, чтобы выбор не пропал),
-    // иначе первый поддерживаемый язык из navigator.languages по порядку.
-    // Studio phone: the language of the studio page (?lang=), the same for all four phones.
+    // Priority: studio page language, then the user's saved choice (the old game-specific key is
+    // still read so nobody loses their choice), then the first supported entry of navigator.languages.
     const fromStudio = studioSeatOf() !== null ? studioLang() : null;
     if (fromStudio) return setLang(fromStudio);
     const saved = localStorage.getItem(LANG_KEY) ?? localStorage.getItem("tgb:lang");
@@ -62,7 +62,7 @@ export function MafiaApp() {
   const [soundOn, setSoundOn] = useTimerSound(session.game, session.clockOffset);
   const t = mafiaText[lang];
   const night = session.game?.phase === "night";
-  // Партия идёт: на телефоне всё игровое на одном экране без прокрутки страницы.
+  // A game is running: on a phone everything fits one screen, with no page scroll.
   const inGame = !!session.room && !!session.game && session.game.phase !== "lobby";
   const [chatOpen, setChatOpen] = useState(false);
   const unread = useUnread(session, chatOpen);
@@ -126,7 +126,7 @@ function Backdrop({ night }: { night: boolean }) {
   );
 }
 
-/** Сколько сообщений игроков пришло, пока чат закрыт. */
+/** How many player messages arrived while the chat was closed. */
 function useUnread(session: MafiaSession, open: boolean): number {
   const game = session.game;
   const me = session.room?.me;
@@ -223,7 +223,7 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
             {players.map((seat, i) => (
               <motion.li key={seat.id} layout initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
                 className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5">
-                {/* Имя не помещается рядом с кнопкой — кнопка уходит на строку ниже. */}
+                {/* If the name does not fit next to the button, the button wraps to the next line. */}
                 <div className="flex min-w-0 flex-auto items-center gap-4">
                   <Avatar seat={seat} index={i} large />
                   <div className="min-w-0 flex-1 basis-auto">
@@ -283,16 +283,16 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
 }
 
 /**
- * Число в настройках. Пока человек печатает, значение живёт только здесь
- * (черновиком): иначе каждое нажатие уходило бы хосту, обрезалось по границам
- * и «6» на пути к «60» сразу превращалось бы в минимум. Отправляем, когда ввод
- * закончен: ушли из поля или нажали Enter. Тогда же применяем границы.
+ * A number setting. While the user types, the value lives only here, as a draft.
+ * Otherwise every keystroke would go to the host and be clamped, so the "6" on the
+ * way to "60" would instantly turn into the minimum. The value is sent when typing
+ * ends (the field loses focus or Enter is pressed), and only then are limits applied.
  */
 function NumberField({ label, value, min, max, disabled, onChange }: { label: string; value: number; min: number; max: number; disabled: boolean; onChange: (v: number) => void }) {
   const [draft, setDraft] = useState(String(value));
   const [editing, setEditing] = useState(false);
   useEffect(() => {
-    if (!editing) setDraft(String(value)); // значение поменял хост (или другой человек) — показываем его
+    if (!editing) setDraft(String(value)); // the host (or someone else) changed the value: show it
   }, [value, editing]);
 
   const commit = () => {
@@ -345,7 +345,7 @@ function CopyLink({ code, t }: { code: string; t: MafiaText }) {
       }}
       className="grid min-h-11 place-items-center rounded-full border border-white/15 px-4 py-2 text-sm text-white transition *:[grid-area:1/1] hover:bg-white/5"
     >
-      {/* Обе надписи в одной ячейке, видна одна: кнопка не меняет размер при нажатии. */}
+      {/* Both labels share one grid cell and only one is visible, so the button never changes size. */}
       <span className={cn("flex items-center gap-2", copied && "invisible")}><Copy className="size-4" /> {t.copyLink}</span>
       <span className={cn("flex items-center gap-2", !copied && "invisible")}><Check className="size-4 text-emerald-400" /> {t.copied}</span>
     </button>
@@ -359,15 +359,11 @@ function Table({ session, t, chatOpen, setChatOpen }: { session: MafiaSession; t
   const me = session.room!.me;
   const mySeat = game.seats[me];
 
-  // Подсказка и выбор: что сейчас нужно сделать и что уже выбрано.
+  // Hint and choice: what the player has to do now and what is already chosen.
   const night = game.phase === "night";
-  const nightDone =
-    (mySeat?.role === "mafia" && me in game.night.kills) ||
-    (mySeat?.role === "doctor" && game.night.heal !== null) ||
-    (mySeat?.role === "detective" && game.night.check !== null);
-  const chosenId = night
-    ? mySeat?.role === "mafia" ? game.night.kills[me] : mySeat?.role === "doctor" ? game.night.heal : mySeat?.role === "detective" ? game.night.check : null
-    : game.phase === "vote" ? game.votes[me] || null : null;
+  const myNightChoice = nightChoice(game, me);
+  const nightDone = myNightChoice !== null;
+  const chosenId = night ? myNightChoice : game.phase === "vote" ? game.votes[me] || null : null;
   let hint = "";
   if (night) {
     if (!mySeat?.alive) hint = gendered(t, "deadNight", mySeat?.name);
@@ -379,7 +375,7 @@ function Table({ session, t, chatOpen, setChatOpen }: { session: MafiaSession; t
 
   return (
     <div className="grid gap-4 max-lg:min-h-0 max-lg:flex-1 lg:grid-cols-[1fr_380px] lg:gap-5">
-      {/* Телефон: один экран, прокрутка только внутри списка игроков (в конце партии — внутри колонки). */}
+      {/* Phone: one screen; only the player list scrolls (at the end of a game, the whole column). */}
       <div className={cn("flex min-h-0 min-w-0 flex-col gap-3 lg:block lg:space-y-5", "max-lg:short:grid max-lg:short:grid-cols-[17rem_minmax(0,1fr)] max-lg:short:items-start max-lg:short:gap-3", over && "max-lg:overflow-y-auto")}>
         <div className="flex shrink-0 flex-col gap-3 lg:space-y-5 lg:block">
           <PhaseBar game={game} offset={session.clockOffset} t={t} hint={hint} chosen={chosenName ? fill(t.chosen, { name: chosenName }) : null} />
@@ -400,7 +396,7 @@ function PhaseBar({ game, offset, t, hint, chosen }: { game: GameState; offset: 
   }, []);
   const left = game.deadline === null ? null : Math.max(0, Math.ceil((game.deadline + offset - now) / 1000));
   const Icon = game.phase === "night" ? Moon : game.phase === "vote" ? Vote : game.phase === "over" ? Skull : Sun;
-  // Панель липнет к верху: фаза, таймер и что делать — всегда на виду.
+  // The bar sticks to the top: phase, timer and the current task are always visible.
   return (
     <div className="rounded-2xl border border-white/10 bg-neutral-950/90 px-4 py-2.5 backdrop-blur-xl sm:px-5 sm:py-3">
       <div className="flex items-center gap-3">
@@ -430,7 +426,7 @@ function PhaseBar({ game, offset, t, hint, chosen }: { game: GameState; offset: 
 
 function MyRole({ seat, game, t }: { seat: Seat | undefined; game: GameState; t: MafiaText }) {
   const [open, setOpen] = useState(false);
-  // Карту нельзя оставлять открытой: сосед увидит. Прячем сама через 5 секунд.
+  // A card must not stay open: a neighbour could see it. It hides itself after 5 seconds.
   useEffect(() => {
     if (!open) return;
     const timer = setTimeout(() => setOpen(false), 5000);
@@ -474,7 +470,7 @@ function MyRole({ seat, game, t }: { seat: Seat | undefined; game: GameState; t:
   );
 }
 
-/** Веер из четырёх карт ролей на стартовом экране. */
+/** A fan of the four role cards on the start screen. */
 function CardFan() {
   const tilt = [-14, -5, 5, 14];
   const lift = [10, 0, 0, 10];
@@ -509,7 +505,7 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
   const counts = voteCounts(game);
   const myVote = game.votes[me];
   const actionLabel = mySeat?.role === "mafia" ? t.action.kill : mySeat?.role === "doctor" ? t.action.save : t.action.check;
-  // Нажатие на игрока только выбирает его; действие уходит после подтверждения в шторке.
+  // Tapping a player only selects them; the action is sent after confirming in the sheet.
   const [pending, setPending] = useState<{ id: string; kind: "night" | "vote" } | null>(null);
   useEffect(() => setPending(null), [game.phase]);
   const pendingSeat = pending ? game.seats[pending.id] : null;
@@ -535,7 +531,7 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
           const canNight = game.phase === "night" && targets.has(id) && !nightDone;
           const canVote = game.phase === "vote" && mySeat?.alive && seat.alive && id !== me;
           const actionable = canNight || canVote;
-          const chosen = game.phase === "night" && (game.night.kills[me] === id || (mySeat?.role === "doctor" && game.night.heal === id) || (mySeat?.role === "detective" && game.night.check === id));
+          const chosen = game.phase === "night" && nightChoice(game, me) === id;
           const Row = actionable ? "button" : "div";
           return (
             <li key={id} className={cn("relative overflow-hidden rounded-2xl border transition", seat.alive ? "border-white/10 bg-white/[0.03]" : "border-white/5 bg-white/[0.01] opacity-60", (chosen || myVote === id) && "border-indigo-400/70 bg-indigo-500/15", pending?.id === id && "border-amber-300/70")}>
@@ -573,29 +569,41 @@ function Players({ session, t, nightDone }: { session: MafiaSession; t: MafiaTex
           {t.action.skip}
         </button>
       )}
-      <AnimatePresence>
-        {pending && pendingSeat && (
-          <>
-            <motion.div key="shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPending(null)} className="fixed inset-0 z-50 bg-black/60" />
-            <motion.div key="sheet" role="dialog" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-lg rounded-t-3xl border border-white/10 bg-neutral-950 px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <p className="mb-4 text-center text-xl font-semibold text-white [overflow-wrap:anywhere]">
-                {confirmText(t, pending.kind === "vote" ? "vote" : mySeat?.role === "mafia" ? "kill" : mySeat?.role === "doctor" ? "save" : "check", pendingSeat.name)}
-              </p>
-              {pending.kind === "night" && (mySeat?.role === "doctor" || mySeat?.role === "mafia") && <p className="-mt-2 mb-4 text-center text-sm text-neutral-300">{t.action.saveFinal}</p>}
-              <div className="grid grid-cols-2 gap-3">
-                <button onClick={() => setPending(null)} className="min-h-14 rounded-xl border border-white/15 text-base text-white">{t.cancel}</button>
-                <button onClick={confirm} className={cn("min-h-14 rounded-xl text-base font-semibold text-white", pending.kind === "night" && mySeat?.role === "mafia" ? "bg-rose-500" : "bg-indigo-500")}>{t.confirm}</button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      <ConfirmSheet
+        t={t}
+        text={pending && pendingSeat ? confirmText(t, pending.kind === "vote" ? "vote" : mySeat?.role === "mafia" ? "kill" : mySeat?.role === "doctor" ? "save" : "check", pendingSeat.name) : null}
+        final={pending?.kind === "night" && (mySeat?.role === "doctor" || mySeat?.role === "mafia")}
+        danger={pending?.kind === "night" && mySeat?.role === "mafia"}
+        onConfirm={confirm}
+        onCancel={() => setPending(null)}
+      />
     </section>
   );
 }
 
-/** «Кто кем был»: все игроки с ролью и тем, как и когда они выбыли. */
+/** Bottom sheet that asks the player to confirm a night action or a vote. `text` null = closed. */
+function ConfirmSheet({ t, text, final, danger, onConfirm, onCancel }: { t: MafiaText; text: string | null; final: boolean; danger: boolean; onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <AnimatePresence>
+      {text !== null && (
+        <>
+          <motion.div key="shade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onCancel} className="fixed inset-0 z-50 bg-black/60" />
+          <motion.div key="sheet" role="dialog" initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto max-w-lg rounded-t-3xl border border-white/10 bg-neutral-950 px-4 pt-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <p className="mb-4 text-center text-xl font-semibold text-white [overflow-wrap:anywhere]">{text}</p>
+            {final && <p className="-mt-2 mb-4 text-center text-sm text-neutral-300">{t.action.saveFinal}</p>}
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={onCancel} className="min-h-14 rounded-xl border border-white/15 text-base text-white">{t.cancel}</button>
+              <button onClick={onConfirm} className={cn("min-h-14 rounded-xl text-base font-semibold text-white", danger ? "bg-rose-500" : "bg-indigo-500")}>{t.confirm}</button>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/** «Who was who»: every player with their role and how and when they went out. */
 export function RevealTable({ game, t }: { game: GameState; t: MafiaText }) {
   const status = (row: ReturnType<typeof revealRows>[number]) =>
     !row.out ? t.over.alive : row.out.how === "left" ? t.over.left : fill(row.out.how === "night" ? t.over.night : t.over.vote, { n: String(row.out.round) });
