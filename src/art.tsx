@@ -1,13 +1,13 @@
-// Рисунки мафии: роли, рубашка карты и сцены победы. Одна стилистика:
-// геометрическая линия 2.5px + градиентная заливка, цвета роли.
-// Все рисунки — в сетке 64×64 (сцены — 160×96), масштабируются через size.
+// Mafia artwork: roles, card back and victory scenes. One style:
+// a geometric 2.5px line plus a gradient fill in the role's colours.
+// Every drawing sits on a 64×64 grid (scenes: 160×96) and scales with `size`.
 
 import { useId } from "react";
 import type { Role } from "./engine";
 
 type ArtProps = { size?: number; className?: string };
 
-/** Градиент роли и общий контур. */
+/** The role gradient and the shared outline. */
 function useGradient(from: string, to: string) {
   const id = useId().replace(/:/g, "");
   const defs = (
@@ -21,31 +21,31 @@ function useGradient(from: string, to: string) {
   return { defs, fill: `url(#g${id})` };
 }
 
-/** Контур «стикера»: всегда тёмный, на любом фоне. */
+/** Sticker outline: always dark, so it reads on any background. */
 const INK = "#0b0b10";
 const LINE = { stroke: INK, strokeWidth: 2.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
-/** Мафия: федора и маска. */
+/** Mafia: a fedora and a mask. */
 export function MafiaArt({ size = 64, className }: ArtProps) {
   const { defs, fill } = useGradient("#fb7185", "#9f1239");
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       {defs}
-      {/* тулья и поля шляпы */}
+      {/* hat crown and brim */}
       <path d="M19 27 C19 15 24 11 32 11 C40 11 45 15 45 27 Z" fill={fill} {...LINE} />
       <path d="M22 22 C27 19.5 37 19.5 42 22" {...LINE} strokeOpacity={0.55} />
       <path d="M8 29 C14 25 50 25 56 29 C50 32.5 14 32.5 8 29 Z" fill={fill} {...LINE} />
-      {/* маска */}
+      {/* mask */}
       <path d="M13 38 C18 34 27 35 32 38.5 C37 35 46 34 51 38 C50 46 43 50 37 47 C35 46 33.5 44.5 32 44.5 C30.5 44.5 29 46 27 47 C21 50 14 46 13 38 Z" fill={fill} {...LINE} />
       <ellipse cx="22.5" cy="41" rx="4" ry="2.6" fill={INK} />
       <ellipse cx="41.5" cy="41" rx="4" ry="2.6" fill={INK} />
-      {/* подбородок-тень */}
+      {/* chin shadow */}
       <path d="M24 54 C28 56.5 36 56.5 40 54" {...LINE} strokeOpacity={0.45} />
     </svg>
   );
 }
 
-/** Комиссар: лупа, в стекле — глаз. */
+/** Detective: a magnifying glass with an eye in the lens. */
 export function DetectiveArt({ size = 64, className }: ArtProps) {
   const { defs, fill } = useGradient("#7dd3fc", "#4338ca");
   return (
@@ -55,7 +55,7 @@ export function DetectiveArt({ size = 64, className }: ArtProps) {
       <path d="M39 39 L54 54" stroke={fill} strokeWidth={3} strokeLinecap="round" />
       <circle cx="27" cy="27" r="17" fill={fill} {...LINE} />
       <circle cx="27" cy="27" r="12.5" fill="#0a0a0a" fillOpacity={0.35} />
-      {/* глаз */}
+      {/* eye */}
       <path d="M15.5 27 C19 21 35 21 38.5 27 C35 33 19 33 15.5 27 Z" fill="#fff" fillOpacity={0.92} />
       <circle cx="27" cy="27" r="4.2" fill={fill} />
       <circle cx="27" cy="27" r="1.8" fill={INK} />
@@ -64,7 +64,7 @@ export function DetectiveArt({ size = 64, className }: ArtProps) {
   );
 }
 
-/** Доктор: щит с крестом и линией пульса. */
+/** Doctor: a shield with a cross and a pulse line. */
 export function DoctorArt({ size = 64, className }: ArtProps) {
   const { defs, fill } = useGradient("#6ee7b7", "#0f766e");
   return (
@@ -77,7 +77,7 @@ export function DoctorArt({ size = 64, className }: ArtProps) {
   );
 }
 
-/** Мирный житель: дом с горящим окном и луной. */
+/** Citizen: a house with a lit window and the moon. */
 export function CitizenArt({ size = 64, className }: ArtProps) {
   const { defs, fill } = useGradient("#fcd34d", "#c2410c");
   return (
@@ -106,7 +106,7 @@ export function RoleArt({ role, ...props }: ArtProps & { role: Role }) {
   return <Art {...props} />;
 }
 
-/** Рубашка карты: ромбовая сетка и знак TGB в центре. */
+/** Card back: a diamond grid with the TGB mark in the centre. */
 export function CardBackArt({ size = 64, className }: ArtProps) {
   const id = useId().replace(/:/g, "");
   return (
@@ -131,7 +131,7 @@ export function CardBackArt({ size = 64, className }: ArtProps) {
   );
 }
 
-/** Победа города: рассвет над крышами. */
+/** Town victory: dawn over the rooftops. */
 export function TownWinArt({ className }: { className?: string }) {
   const { defs, fill } = useGradient("#fde68a", "#f97316");
   return (
@@ -151,7 +151,7 @@ export function TownWinArt({ className }: { className?: string }) {
   );
 }
 
-/** Победа мафии: луна и силуэт в шляпе. */
+/** Mafia victory: the moon and a silhouette in a hat. */
 export function MafiaWinArt({ className }: { className?: string }) {
   const { defs, fill } = useGradient("#fb7185", "#881337");
   return (
@@ -159,7 +159,7 @@ export function MafiaWinArt({ className }: { className?: string }) {
       {defs}
       <circle cx="80" cy="44" r="34" fill={fill} stroke={INK} strokeWidth={2.5} />
       <circle cx="68" cy="34" r="4" fill="#0a0a0a" fillOpacity={0.25} /><circle cx="92" cy="54" r="6" fill="#0a0a0a" fillOpacity={0.2} />
-      {/* силуэт: шляпа, плечи, плащ */}
+      {/* silhouette: hat, shoulders, coat */}
       <path d="M68 48 C68 40 72 37 80 37 C88 37 92 40 92 48 Z" fill="#0a0a0a" />
       <path d="M60 49 C66 46 94 46 100 49 C94 51.5 66 51.5 60 49 Z" fill="#0a0a0a" />
       <path d="M72 51 C72 56 75 60 80 60 C85 60 88 56 88 51 Z M58 92 C58 72 66 62 80 62 C94 62 102 72 102 92 Z" fill="#0a0a0a" />
@@ -171,8 +171,8 @@ export function MafiaWinArt({ className }: { className?: string }) {
 }
 
 /**
- * Серая полупрозрачная версия рисунка для фона карточки: водяной знак.
- * Ставится внутрь карточки с `relative overflow-hidden`, не перехватывает клики.
+ * A faint grey copy of a drawing for a card background: a watermark.
+ * Put it inside a card with `relative overflow-hidden`; it does not capture clicks.
  */
 export function RoleWatermark({ role, size = 160, opacity = 0.1, className }: { role: Role; size?: number; opacity?: number; className?: string }) {
   const Art = ROLE_ART[role];

@@ -25,7 +25,7 @@ export interface MafiaSession {
   create: (name: string) => Promise<void>;
   join: (code: string, name: string) => Promise<void>;
   send: (action: Action) => void;
-  /** Передать роль хоста (только если ты хост). */
+  /** Hand the host role to another player (host only). */
   transferHost: (playerId: string) => void;
   leave: () => void;
   /** Close the room for everyone (host only). */
