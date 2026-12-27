@@ -144,7 +144,7 @@ export function mafiaCountFor(players: number, settings: Settings): number {
 export function writableChannel(s: GameState, playerId: string): Channel | null {
   const seat = s.seats[playerId];
   if (s.phase === "lobby" || s.phase === "over") return "town";
-  if (!seat || !seat.alive) return "ghosts"; // зрители и выбывшие — к призракам
+  if (!seat || !seat.alive) return "ghosts"; // spectators and eliminated players talk to the ghosts
   if (s.phase === "night") return seat.role === "mafia" ? "mafia" : null;
   return "town";
 }
@@ -157,6 +157,20 @@ export function readableChannels(s: GameState, playerId: string): Channel[] {
   if (seat.role === "mafia" || !seat.alive) channels.push("mafia"); // ghosts see everything
   if (!seat.alive) channels.push("ghosts");
   return channels;
+}
+
+/** The target this player has already picked tonight, or null. Mafia, doctor and detective only. */
+export function nightChoice(s: GameState, playerId: string): string | null {
+  switch (s.seats[playerId]?.role) {
+    case "mafia":
+      return s.night.kills[playerId] ?? null;
+    case "doctor":
+      return s.night.heal;
+    case "detective":
+      return s.night.check;
+    default:
+      return null;
+  }
 }
 
 /** Who this player may target at night, if anyone. */
@@ -234,7 +248,7 @@ export function apply(s: GameState, playerId: string, action: Action, isHost: bo
       return startGame(s, now);
 
     case "lobby":
-      // Хост может вернуть всех в лобби и посреди партии: например, начали случайно.
+      // The host may send everyone back to the lobby even mid-game (e.g. it was started by mistake).
       if (!isHost || s.phase === "lobby") return s;
       return { ...newGame(), settings: s.settings, seats: resetSeats(s), order: s.order, chat: s.chat, seq: s.seq };
 
@@ -245,19 +259,8 @@ export function apply(s: GameState, playerId: string, action: Action, isHost: bo
       return addMessage(s, { channel, from: playerId, text, at: now });
     }
 
-    case "night": {
-      if (!nightTargets(s, playerId).some((seat) => seat.id === action.target)) return s;
-      const role = s.seats[playerId].role;
-      const night = { ...s.night };
-      if (role === "mafia") night.kills = { ...night.kills, [playerId]: action.target };
-      if (role === "doctor") night.heal = action.target;
-      if (role === "detective" && !night.check) night.check = action.target;
-      let next: GameState = { ...s, night };
-      if (role === "detective" && !s.night.check) {
-        next = { ...next, checks: { ...next.checks, [action.target]: s.seats[action.target].role === "mafia" } };
-      }
-      return nightDone(next) ? endNight(next, now) : next;
-    }
+    case "night":
+      return chooseAtNight(s, playerId, action.target, now);
 
     case "ready": {
       if (s.phase !== "day" || !s.seats[playerId]?.alive) return s;
@@ -292,6 +295,23 @@ export function tick(s: GameState, now: number): GameState {
 }
 
 // ---------- phases ----------
+
+/** Records a night choice. The night ends early as soon as everyone with a night role has acted. */
+function chooseAtNight(s: GameState, playerId: string, target: string, now: number): GameState {
+  if (!nightTargets(s, playerId).some((seat) => seat.id === target)) return s;
+  const role = s.seats[playerId].role;
+  const night = { ...s.night };
+  let next: GameState = s;
+  if (role === "mafia") night.kills = { ...night.kills, [playerId]: target };
+  if (role === "doctor") night.heal = target;
+  if (role === "detective" && !night.check) { // one check per night; a second tap changes nothing
+    night.check = target;
+    // The detective learns the answer at once, not in the morning.
+    next = { ...s, checks: { ...s.checks, [target]: s.seats[target].role === "mafia" } };
+  }
+  next = { ...next, night };
+  return nightDone(next) ? endNight(next, now) : next;
+}
 
 function startGame(s: GameState, now: number): GameState {
   const ids = s.order.filter((id) => s.seats[id]);
@@ -336,9 +356,10 @@ function nightDone(s: GameState): boolean {
 }
 
 function endNight(s: GameState, now: number): GameState {
+  // Several mafiosi may pick different victims: the most named one dies, ties go to chance.
   const victim = pickMajority(Object.values(s.night.kills));
   let next: GameState = s;
-  if (victim && victim !== s.night.heal) {
+  if (victim && victim !== s.night.heal) { // the doctor's patient survives
     const seat = s.seats[victim];
     next = { ...next, seats: { ...next.seats, [victim]: { ...seat, alive: false, out: { how: "night", round: s.round } } } };
     next = say(next, "town", "killed_at_night", { name: seat.name, role: seat.role ?? "citizen" }, now);

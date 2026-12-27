@@ -219,9 +219,9 @@ export function fill(template: string, params: Record<string, string> = {}): str
 }
 
 /** Short pronoun-free sentence about the role, agreeing with the gender: «Она была мафией.» */
-const ROLE_INS: Record<Role, string> = { mafia: "мафией", detective: "комиссаром", doctor: "доктором", citizen: "мирным жителем" };
+const ROLE_INSTRUMENTAL: Record<Role, string> = { mafia: "мафией", detective: "комиссаром", doctor: "доктором", citizen: "мирным жителем" };
 const roleSentence = (t: MafiaText, role: Role, gender: Gender): string =>
-  gender === "m" ? `Он был ${ROLE_INS[role]}.` : gender === "f" ? `Она была ${ROLE_INS[role]}.` : `Карта: ${t.role[role].name.toLowerCase()}.`;
+  gender === "m" ? `Он был ${ROLE_INSTRUMENTAL[role]}.` : gender === "f" ? `Она была ${ROLE_INSTRUMENTAL[role]}.` : `Карта: ${t.role[role].name.toLowerCase()}.`;
 
 /** Text for a confirmation sheet: «Убить Анну?», «Голос против Димы?». */
 export function confirmText(t: MafiaText, kind: "kill" | "save" | "check" | "vote", name: string): string {
@@ -233,7 +233,7 @@ export function confirmText(t: MafiaText, kind: "kill" | "save" | "check" | "vot
 function russianEvent(t: MafiaText, code: string, p: Record<string, string>): string | null {
   const name = p.name ?? "";
   const gender = genderOf(name);
-  const role = (p.role as Role) in ROLE_INS ? (p.role as Role) : "citizen";
+  const role = (p.role as Role) in ROLE_INSTRUMENTAL ? (p.role as Role) : "citizen";
   switch (code) {
     case "killed_at_night":
       return `Утро. Этой ночью убили ${refer(name, "acc")}. ${roleSentence(t, role, gender)}`;

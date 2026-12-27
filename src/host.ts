@@ -46,9 +46,9 @@ export class MafiaHost {
   }
 
   /**
-   * В лобби хостом должен быть создатель комнаты (тот, кто вошёл первым).
-   * Если он отходил и роль досталась другому, как только он вернулся —
-   * отдаём ему роль сами, без просьб.
+   * In the lobby the host should be the room creator (the first to join).
+   * If they stepped away and someone else became host, give the role back
+   * as soon as the creator is online again, without asking.
    */
   private returnHostToCreator(): void {
     if (this.state.phase !== "lobby") return;
