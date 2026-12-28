@@ -72,4 +72,4 @@ There is no anti-cheat. TGB is made for friends: roles are inside the shared sta
 
 ## License
 
-No license file has been added yet. Until one is added, all rights are reserved.
+Apache License 2.0, see [LICENSE](LICENSE).
