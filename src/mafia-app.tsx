@@ -65,7 +65,7 @@ export function MafiaApp() {
         <div className="mx-auto flex h-14 short:h-12 max-w-6xl items-center gap-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:gap-3">
           <a href="/" className="flex min-h-11 min-w-11 items-center justify-center gap-2 text-sm text-neutral-300 hover:text-white">
             <Logo size={22} />
-            <span className="hidden sm:inline">TGB</span>
+            <span className="hidden sm:inline">Team Game Box</span>
           </a>
           <span className="text-neutral-700">/</span>
           <span className="truncate font-semibold text-white">{t.title}</span>
