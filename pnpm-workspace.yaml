@@ -2,4 +2,4 @@
 packages:
   - "."
 minimumReleaseAgeExclude:
-  - "@team-game-box/sdk@0.7.0"
+  - "@team-game-box/sdk"  # our own package
