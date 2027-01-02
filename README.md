@@ -1,4 +1,4 @@
-# Mafia on TGB
+# Mafia on Team Game Box
 
 **English** · [Русский](README.ru.md)
 
@@ -6,7 +6,7 @@ The classic party game Mafia for 4–16 players, in the browser. An automatic na
 
 Play: https://tgb.kovalev.app/games/mafia/
 
-It is a Vite + React + Tailwind app with **no server of its own**. Rooms, players and game state live on [TGB (Team Game Box)](https://tgb.kovalev.app) and are reached through the `@team-game-box/sdk` package.
+It is a Vite + React + Tailwind app with **no server of its own**. Rooms, players and game state live on [Team Game Box (TGB)](https://tgb.kovalev.app) and are reached through the `@team-game-box/sdk` package.
 
 ## Run it locally
 
@@ -17,7 +17,7 @@ You need Node.js and [pnpm](https://pnpm.io). The SDK is the `@team-game-box/sdk
     pnpm build    # type check + production build into dist/
     pnpm test     # game rules; no server needed
 
-To use another TGB server, set `VITE_TGB_URL` and `VITE_MAFIA_KEY` (the game's public key) when you build.
+To use another Team Game Box server, set `VITE_TGB_URL` and `VITE_MAFIA_KEY` (the game's public key) when you build.
 
 The bot player lives in a separate repository: `Team-Game-Box/mafia-bot`.
 
@@ -34,7 +34,7 @@ The bot player lives in a separate repository: `Team-Game-Box/mafia-bot`.
 | `src/text.ts` | Texts in English and Russian, narrator sentences |
 | `src/declension.ts` | Russian names in the right case and gender |
 | `src/art.tsx` | Role art and victory scenes |
-| `src/ui/` | Button, background, border, TGB logo (copies from the TGB site) |
+| `src/ui/` | Button, background, border, Team Game Box logo (copies from the Team Game Box site) |
 | `src/fonts/` | Geist and JetBrains Mono (OFL licence) |
 
 ### The engine
@@ -61,13 +61,13 @@ Because nothing in it touches the network or React, the whole game can be tested
 
 Only one player, the **room host**, runs the game rules. In `host.ts`, `MafiaHost` holds the real state, applies actions with the engine and publishes changes to the room as small JSON merge patches (`room.updateState`). Everyone else sends their actions to the host with `room.sendToHost` and renders the state they receive.
 
-If the host leaves, TGB picks a new host and a new `MafiaHost` continues from `room.state`. Everything it needs, including deadlines, is stored in the state.
+If the host leaves, Team Game Box picks a new host and a new `MafiaHost` continues from `room.state`. Everything it needs, including deadlines, is stored in the state.
 
 `use-mafia.ts` is the only place that talks to the SDK: `TGB.connect`, `createRoom`, `joinRoom`, and the room events (`state`, `players`, `host`, `message`, `connection`, `closed`). Components just read `game` and call `send(action)`.
 
 ### Not a security product
 
-There is no anti-cheat. TGB is made for friends: roles are inside the shared state, and the interface only shows each player what they should see.
+There is no anti-cheat. Team Game Box is made for friends: roles are inside the shared state, and the interface only shows each player what they should see.
 
 ## License
 

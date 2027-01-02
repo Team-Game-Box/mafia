@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Mafia: a party game for 4–16 players on TGB (Team Game Box).",
+  "description": "Mafia: a party game for 4–16 players on Team Game Box (TGB).",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
