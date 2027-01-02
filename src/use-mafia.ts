@@ -28,6 +28,8 @@ export interface MafiaSession {
   /** Hand the host role to another player (host only). */
   transferHost: (playerId: string) => void;
   leave: () => void;
+  /** Game over: TGB draws its "rate the game" card in `container` (the SDK decides whether it makes sense). */
+  suggestReview: (container: HTMLElement) => void;
   /** Close the room for everyone (host only). */
   end: () => Promise<void>;
 }
@@ -158,7 +160,9 @@ export function useMafia(): MafiaSession {
   }, [room]);
   const transferHost = useCallback((playerId: string) => room?.transferHost(playerId), [room]);
 
-  return { status, error, room, game, clockOffset, online, savedName, create, join, send, transferHost, leave, end };
+  const suggestReview = useCallback((container: HTMLElement) => void tgb.current?.review.suggest({ container }), []);
+
+  return { status, error, room, game, clockOffset, online, savedName, create, join, send, transferHost, leave, suggestReview, end };
 }
 
 /**

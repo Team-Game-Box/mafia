@@ -1,3 +1,5 @@
 # Свой корень pnpm: без этого файла pnpm искал бы воркспейс TGB выше по папкам.
 packages:
   - "."
+minimumReleaseAgeExclude:
+  - "@team-game-box/sdk@0.7.0"

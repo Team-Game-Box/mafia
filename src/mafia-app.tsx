@@ -635,6 +635,13 @@ export function RevealTable({ game, t }: { game: GameState; t: MafiaText }) {
 function GameOver({ session, t }: { session: MafiaSession; t: MafiaText }) {
   const game = session.game!;
   const isHost = session.room!.isHost;
+  // The end of the game is the moment to ask for a rating. The card is drawn by TGB; once per game
+  // (this component lives only while the game is over).
+  const review = useRef<HTMLDivElement>(null);
+  const { suggestReview } = session;
+  useEffect(() => {
+    if (review.current) suggestReview(review.current);
+  }, [suggestReview]);
   return (
     <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
       className={cn("relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br p-5 text-center sm:p-8", game.winner === "mafia" ? "from-rose-600/40 to-black" : "from-amber-400/30 to-black")}>
@@ -647,6 +654,7 @@ function GameOver({ session, t }: { session: MafiaSession; t: MafiaText }) {
           <button onClick={() => session.send({ type: "lobby" })} className="min-h-12 rounded-full border border-white/20 px-6 py-2.5 text-base text-white hover:bg-white/5">{t.over.toLobby}</button>
         </div>
       )}
+      <div ref={review} className="mt-4 empty:hidden" />
       <BorderBeam size={140} duration={8} colorFrom="#fbbf24" colorTo="#f43f5e" />
     </motion.section>
   );

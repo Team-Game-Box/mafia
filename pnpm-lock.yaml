@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@team-game-box/sdk':
-        specifier: link:../../sdk
-        version: link:../../sdk
+        specifier: ^0.7.0
+        version: 0.7.0
       cn:
         specifier: ^0.5.2
         version: 0.5.2
@@ -447,6 +447,10 @@ packages:
     resolution: {integrity: sha512-yYU8cogLeSh/ms2jh8Fj7jaba/EWa7Ja6GoUqYZaraEuCI5YS6ms6ObZgjjedm+jm6XZjdNRWBpPP6Z86oOxcw==}
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
+
+  '@team-game-box/sdk@0.7.0':
+    resolution: {integrity: sha512-s5IqvmAoGNbAFKsj6t5ATxCToaHz3XJG6fnmQAGmQFLaFr4QU9UfhVimCxSjucOcs1gGduy8uDv0ipwUqFVHiA==}
+    engines: {node: '>=22'}
 
   '@types/node@26.6.12':
     resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
@@ -1079,6 +1083,8 @@ snapshots:
       '@tailwindcss/oxide': 4.3.3
       tailwindcss: 4.3.3
       vite: 8.4.5(@types/node@26.6.12)(jiti@2.7.0)
+
+  '@team-game-box/sdk@0.7.0': {}
 
   '@types/node@26.6.12':
     dependencies:

@@ -10,9 +10,8 @@ It is a Vite + React + Tailwind app with **no server of its own**. Rooms, player
 
 ## Run it locally
 
-You need Node.js and [pnpm](https://pnpm.io). The SDK is expected in a sibling folder, `../../sdk` (this is how the repo sits inside TGB at `games/mafia`). Build it once:
+You need Node.js and [pnpm](https://pnpm.io). The SDK is the `@team-game-box/sdk` package from npm (0.7.0).
 
-    (cd ../../sdk && pnpm install && pnpm build)
     pnpm install
     pnpm dev      # development server
     pnpm build    # type check + production build into dist/

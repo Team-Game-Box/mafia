@@ -1,4 +1,4 @@
-# Builds and tests the game. The SDK is checked out next to it (../../sdk), so the layout matches TGB.
+# Builds and tests the game. The SDK comes from npm (@team-game-box/sdk).
 name: ci
 on:
   push:
@@ -19,24 +19,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           path: games/mafia
-      - uses: actions/checkout@v7
-        with:
-          repository: Team-Game-Box/sdk
-          path: sdk
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: games/mafia/package.json
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          # Caches the pnpm store, keyed by both lockfiles.
+          # Caches the pnpm store, keyed by the lockfile.
           cache: pnpm
           cache-dependency-path: |
             games/mafia/pnpm-lock.yaml
-            sdk/pnpm-lock.yaml
-      - name: Build the SDK
-        working-directory: sdk
-        run: pnpm install --frozen-lockfile && pnpm build
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Build
