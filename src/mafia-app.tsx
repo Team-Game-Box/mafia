@@ -27,7 +27,8 @@ import { Logo } from "./ui/logo";
 import { ShimmerButton } from "./ui/shimmer-button";
 import { useDemo } from "./use-demo";
 import { useTimerSound } from "./use-timer-sound";
-import { studioLang, studioSeatOf } from "./studio-guard";
+import { studioSeatOf } from "./studio-guard";
+import { detectLang, LANG_KEY } from "./lang";
 import { type MafiaSession, useMafia } from "./use-mafia";
 
 const AVATAR_COLORS = ["bg-sky-400", "bg-fuchsia-400", "bg-emerald-400", "bg-amber-400", "bg-rose-400", "bg-indigo-400", "bg-lime-400", "bg-orange-400"];
@@ -39,19 +40,9 @@ const ROLE_STYLE: Record<Role, { gradient: string; glow: string }> = {
 };
 const ROLE_ORDER: Role[] = ["mafia", "detective", "doctor", "citizen"];
 
-const LANG_KEY = "tgb-lang"; // same key as the TGB site, so the choice is shared
 function useLang(): [MafiaLang, (lang: MafiaLang) => void] {
   const [lang, setLang] = useState<MafiaLang>("en");
-  useEffect(() => {
-    // Priority: studio page language, then the user's saved choice (the old game-specific key is
-    // still read so nobody loses their choice), then the first supported entry of navigator.languages.
-    const fromStudio = studioSeatOf() !== null ? studioLang() : null;
-    if (fromStudio) return setLang(fromStudio);
-    const saved = localStorage.getItem(LANG_KEY) ?? localStorage.getItem("tgb:lang");
-    const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
-    const preferred = languages.map((l) => String(l).toLowerCase().split("-")[0]).find((l) => l === "ru" || l === "en");
-    setLang(saved === "ru" || saved === "en" ? saved : preferred === "ru" ? "ru" : "en");
-  }, []);
+  useEffect(() => setLang(detectLang()), []);
   return [lang, (next) => (localStorage.setItem(LANG_KEY, next), setLang(next))];
 }
 
@@ -149,6 +140,16 @@ function Screen({ session, t, chatOpen, setChatOpen }: { session: MafiaSession; 
 
 // ---------- start ----------
 
+/** The TGB profile badge, in the page flow (not over the buttons of the header). Empty (and hidden) until TGB draws it. */
+function ProfileSlot({ session, className }: { session: MafiaSession; className?: string }) {
+  const slot = useRef<HTMLDivElement>(null);
+  const { mountProfile } = session;
+  useEffect(() => {
+    if (slot.current) mountProfile(slot.current);
+  }, [mountProfile]);
+  return <div ref={slot} className={cn("flex empty:hidden", className)} />;
+}
+
 function StartScreen({ session, t }: { session: MafiaSession; t: MafiaText }) {
   const [name, setName] = useState(session.savedName);
   const [code, setCode] = useState(() => (typeof location === "undefined" ? "" : new URLSearchParams(location.search).get("room") ?? ""));
@@ -173,6 +174,7 @@ function StartScreen({ session, t }: { session: MafiaSession; t: MafiaText }) {
         onSubmit={(event) => event.preventDefault()}
         className="relative overflow-hidden rounded-2xl border border-white/10 bg-neutral-950/80 p-4 backdrop-blur sm:p-6 tight:p-3"
       >
+        <ProfileSlot session={session} className="mb-3 justify-end" />
         <RoleWatermark role="mafia" size={240} opacity={0.05} className="-right-16 -top-12 rotate-12" />
         <label className="mb-1.5 tight:mb-1 block text-sm text-neutral-400" htmlFor="name">{t.name}</label>
         <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoComplete="nickname"
@@ -211,6 +213,7 @@ function Lobby({ session, t }: { session: MafiaSession; t: MafiaText }) {
       <section className="rounded-2xl border border-white/10 bg-neutral-950/70 p-4 backdrop-blur sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
+            <ProfileSlot session={session} className="mb-2" />
             <p className="text-sm text-neutral-400">{t.room}</p>
             <p className="font-mono text-4xl font-semibold tracking-[0.25em] text-white sm:text-5xl sm:tracking-[0.3em]">{room.code}</p>
           </div>
@@ -635,6 +638,13 @@ export function RevealTable({ game, t }: { game: GameState; t: MafiaText }) {
 function GameOver({ session, t }: { session: MafiaSession; t: MafiaText }) {
   const game = session.game!;
   const isHost = session.room!.isHost;
+  // The end of the game is the moment to ask for a rating. The card is drawn by TGB; once per game
+  // (this component lives only while the game is over).
+  const review = useRef<HTMLDivElement>(null);
+  const { suggestReview } = session;
+  useEffect(() => {
+    if (review.current) suggestReview(review.current);
+  }, [suggestReview]);
   return (
     <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
       className={cn("relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br p-5 text-center sm:p-8", game.winner === "mafia" ? "from-rose-600/40 to-black" : "from-amber-400/30 to-black")}>
@@ -647,6 +657,7 @@ function GameOver({ session, t }: { session: MafiaSession; t: MafiaText }) {
           <button onClick={() => session.send({ type: "lobby" })} className="min-h-12 rounded-full border border-white/20 px-6 py-2.5 text-base text-white hover:bg-white/5">{t.over.toLobby}</button>
         </div>
       )}
+      <div ref={review} className="mt-4 empty:hidden" />
       <BorderBeam size={140} duration={8} colorFrom="#fbbf24" colorTo="#f43f5e" />
     </motion.section>
   );

@@ -1,6 +1,7 @@
 // React hook: connection to TGB, the room, the host role and the game state.
 // Components only read `game` and call `send(action)`.
 
+import { detectLang } from "./lang";
 import { TGB, TgbError, type Room } from "@team-game-box/sdk";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Action, GameState } from "./engine";
@@ -28,6 +29,10 @@ export interface MafiaSession {
   /** Hand the host role to another player (host only). */
   transferHost: (playerId: string) => void;
   leave: () => void;
+  /** Game over: TGB draws its "rate the game" card in `container` (the SDK decides whether it makes sense). */
+  suggestReview: (container: HTMLElement) => void;
+  /** Puts the TGB profile badge (name, save progress) into a place of the page. */
+  mountProfile: (slot: HTMLElement) => void;
   /** Close the room for everyone (host only). */
   end: () => Promise<void>;
 }
@@ -87,7 +92,7 @@ export function useMafia(): MafiaSession {
     let cancelled = false;
     (async () => {
       try {
-        const client = await TGB.connect({ key: PUBLIC_KEY, url: TGB_URL });
+        const client = await TGB.connect({ key: PUBLIC_KEY, url: TGB_URL, lang: detectLang(), ui: { profile: "none" } });
         if (cancelled) return;
         tgb.current = client;
         setSavedName(client.currentPlayer?.name ?? "");
@@ -158,7 +163,11 @@ export function useMafia(): MafiaSession {
   }, [room]);
   const transferHost = useCallback((playerId: string) => room?.transferHost(playerId), [room]);
 
-  return { status, error, room, game, clockOffset, online, savedName, create, join, send, transferHost, leave, end };
+  const suggestReview = useCallback((container: HTMLElement) => void tgb.current?.review.suggest({ container }), []);
+
+  const mountProfile = useCallback((slot: HTMLElement) => tgb.current?.ui.profile.mount(slot), []);
+
+  return { status, error, room, game, clockOffset, online, savedName, create, join, send, transferHost, leave, suggestReview, mountProfile, end };
 }
 
 /**
